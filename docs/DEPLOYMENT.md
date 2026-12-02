@@ -29,7 +29,7 @@ The backend passes the four tool definitions and the four matching @tool_name al
 
 ## Harness configuration files
 
-- Harness resource template: deploy/agentcore/harness.json
+- Harness resource template: deploy/agentcore/harness.yaml
 - System prompt: deploy/agentcore/system-prompt.md
 - Harness client and tool handoff: backend/app/agent/agentcore_client.py
 - Local API endpoint: POST /agent/chat
