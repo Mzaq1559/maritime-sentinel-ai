@@ -50,12 +50,13 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
     allowed: set[tuple[float, str]] = set()
     metadata_seen = False
     values_by_measurement: dict[str, set[float]] = {}
+    support_records: dict[tuple[float, str], list[dict[str, Any]]] = {}
 
     for result in tool_results:
         if not isinstance(result, dict):
             reasons.append("Tool result is not an object")
             continue
-        _collect(result, result, allowed, values_by_measurement)
+        _collect(result, result, allowed, values_by_measurement, support_records)
         if _contains_complete_metadata(result):
             metadata_seen = True
 
@@ -67,6 +68,13 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
         pair = (float(match.group("value")), _normalize_unit(match.group("unit")))
         if pair not in allowed:
             reasons.append(f"Unsupported measurement or missing attribution: {match.group(0)}")
+        elif not any(
+            _metadata_attributed(answer, record)
+            for record in support_records.get(pair, [])
+        ):
+            reasons.append(
+                f"Measurement lacks source, timestamp, data type, or age attribution: {match.group(0)}"
+            )
 
     if MEASUREMENT.search(answer) and not metadata_seen:
         reasons.append("Measurement answer lacks complete source metadata")
@@ -99,6 +107,7 @@ def _collect(
     root: dict[str, Any],
     allowed: set[tuple[float, str]],
     by_measurement: dict[str, set[float]],
+    support_records: dict[tuple[float, str], list[dict[str, Any]]],
     scope: str = "",
 ) -> None:
     if isinstance(item.get("latitude"), (int, float)) and isinstance(item.get("longitude"), (int, float)):
@@ -118,21 +127,25 @@ def _collect(
                 and unit
                 and _has_complete_metadata(child_context)
             ):
-                allowed.add((float(number), _normalize_unit(str(unit))))
+                pair = (float(number), _normalize_unit(str(unit)))
+                allowed.add(pair)
+                support_records.setdefault(pair, []).append(_metadata_payload(child_context))
                 identity = f"{scope}:{key}:{child_context.get('observed_at', timestamp_scope)}"
                 by_measurement.setdefault(identity, set()).add(float(number))
-            _collect(value, child_context, allowed, by_measurement, scope)
+            _collect(value, child_context, allowed, by_measurement, support_records, scope)
             continue
         if isinstance(value, list):
             for child in value:
                 if isinstance(child, dict):
-                    _collect(child, metadata_context, allowed, by_measurement, scope)
+                    _collect(child, metadata_context, allowed, by_measurement, support_records, scope)
             continue
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
         unit = _unit_for_key(key)
         if unit and _has_complete_metadata(metadata_context):
-            allowed.add((float(value), _normalize_unit(unit)))
+            pair = (float(value), _normalize_unit(unit))
+            allowed.add(pair)
+            support_records.setdefault(pair, []).append(_metadata_payload(metadata_context))
             identity = f"{scope}:{key}:{timestamp_scope}"
             by_measurement.setdefault(identity, set()).add(float(value))
 
@@ -186,3 +199,27 @@ def _timezone_aware(value: Any) -> bool:
     except ValueError:
         return False
     return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def _metadata_payload(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "source": item["source"],
+        "observed_at": item["observed_at"],
+        "data_type": item["data_type"],
+        "age_minutes": item["age_minutes"],
+    }
+
+
+def _metadata_attributed(answer: str, metadata: dict[str, Any]) -> bool:
+    source = str(metadata["source"])
+    timestamp = str(metadata["observed_at"])
+    data_type = str(metadata["data_type"])
+    age = float(metadata["age_minutes"])
+    age_text = str(int(age)) if age.is_integer() else f"{age:g}"
+    age_pattern = rf"\\bage(?:_minutes)?\\s*[:=]?\\s*{re.escape(age_text)}\\s*(?:min|minutes)?\\b"
+    return bool(
+        source.casefold() in answer.casefold()
+        and timestamp in answer
+        and re.search(rf"\\b{re.escape(data_type)}\\b", answer, re.IGNORECASE)
+        and re.search(age_pattern, answer, re.IGNORECASE)
+    )
