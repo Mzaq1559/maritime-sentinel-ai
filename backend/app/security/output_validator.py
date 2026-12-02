@@ -123,7 +123,6 @@ def _collect(
     if isinstance(item.get("latitude"), (int, float)) and isinstance(item.get("longitude"), (int, float)):
         scope = f"{item['latitude']:.5f},{item['longitude']:.5f}"
     metadata_context = item if _has_complete_metadata(item) else root
-    timestamp_scope = metadata_context.get("observed_at", "") if _has_complete_metadata(metadata_context) else ""
 
     for key, value in item.items():
         if isinstance(value, dict):
@@ -140,7 +139,7 @@ def _collect(
                 pair = (float(number), _normalize_unit(str(unit)))
                 allowed.add(pair)
                 support_records.setdefault(pair, []).append(_metadata_payload(child_context))
-                identity = f"{scope}:{key}:{child_context.get('observed_at', timestamp_scope)}"
+                identity = f"{scope}:{key}"
                 by_measurement.setdefault(identity, set()).add(float(number))
             _collect(value, child_context, allowed, by_measurement, support_records, scope)
             continue
@@ -156,7 +155,7 @@ def _collect(
             pair = (float(value), _normalize_unit(unit))
             allowed.add(pair)
             support_records.setdefault(pair, []).append(_metadata_payload(metadata_context))
-            identity = f"{scope}:{key}:{timestamp_scope}"
+            identity = f"{scope}:{key}"
             by_measurement.setdefault(identity, set()).add(float(value))
 
 
