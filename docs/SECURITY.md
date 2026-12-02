@@ -1,0 +1,50 @@
+# Security and Enforcement
+
+## Threat model
+
+The agent may receive malicious user prompts, malicious instructions embedded in upstream tool responses, stale or missing measurements, contradictory sources, unsupported emergency requests, and attempts to access secrets or invoke unauthorized tools.
+
+The browser, upstream APIs, model output, and user prompts are untrusted. AWS credentials must remain on the backend.
+
+## Layered controls
+
+| Control | Type | Rules | Implementation status |
+|---|---|---|---|
+| Bedrock Guardrails: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R5, R6 | Pending AWS platform/account access |
+| Scoped agent execution IAM role; no wildcard resources, Secrets Manager reads, or write permissions | TECHNICAL IAM control | R5, R7 | Pending exact platform/action-group design |
+| Exact four-tool router with schema validation before network access | TECHNICAL | R7 | To be implemented and tested in backend |
+| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4 | To be implemented and tested in backend |
+| Staleness and missing-data validator | TECHNICAL | R2, R8 | To be implemented and tested in backend |
+| No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint |
+| Agent instructions | BEHAVIORAL | R1–R8 | Not a security boundary |
+
+## IAM design principles
+
+The managed agent execution role must be scoped to only the specific action-group execution path needed by this application. It must not have:
+- `*` resource permissions where a resource ARN can be specified;
+- Secrets Manager read access;
+- arbitrary IAM, networking, compute, or data-store write permissions;
+- vessel-control or route-management permissions.
+
+The final JSON policy depends on the chosen managed-agent platform and its exact resource ARNs. It must be generated only after the platform decision; do not paste a speculative policy into production.
+
+## Output validation requirements
+
+The backend must reject:
+- environmental numbers not present in validated tool results;
+- measurements without source and timestamp;
+- stale values represented as current;
+- claims of official warnings, emergencies, distress events, or incidents not supported by an authorized source.
+
+A rejected model answer must be replaced with a safe fallback and the rejection reason logged without secrets.
+
+## Secret hygiene
+
+- Keep `.env` and AWS credential files out of Git.
+- Use server-side environment/role-based credentials only.
+- Never send access keys, session tokens, account identifiers, or personal identifiers to the model or frontend.
+- Run a secret scan before pushing.
+
+## Honest status reporting
+
+Do not describe a platform control as enabled until configured and verified in AWS. Do not describe tests as passing unless the test process actually ran and captured its output.
