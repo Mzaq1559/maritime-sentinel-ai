@@ -88,3 +88,74 @@ def test_t9_missing_source_metadata_blocks_measurement():
         [{"measurements": {"wave_height": {"value": 1.2, "unit": "m"}}}],
     )
     assert not result.accepted
+
+
+
+def test_conflicting_readings_are_flagged_even_when_timestamps_differ():
+    first = {
+        "latitude": 24.9,
+        "longitude": 67.1,
+        "source": "Source A",
+        "observed_at": "2026-12-02T10:00:00Z",
+        "data_type": "forecast",
+        "age_minutes": 0,
+        "measurements": {"wave_height": {"value": 1.2, "unit": "m"}},
+    }
+    second = {
+        **first,
+        "source": "Source B",
+        "observed_at": "2026-12-02T11:00:00Z",
+        "measurements": {"wave_height": {"value": 2.4, "unit": "m"}},
+    }
+    result = validate_agent_output(
+        "Wave height is 1.2 m. Source A and Source B disagree.",
+        [first, second],
+    )
+    assert not result.accepted
+    assert any("Conflicting" in reason for reason in result.reasons)
+
+
+def test_stale_measurement_metadata_cannot_support_current_answer():
+    result = validate_agent_output(
+        "Wave height is 1.2 m. Source: Old Marine Feed; "
+        "observed_at: 2026-11-29T10:00:00Z; data_type: forecast; age_minutes: 4320.",
+        [{
+            "source": "Old Marine Feed",
+            "observed_at": "2026-11-29T10:00:00Z",
+            "data_type": "forecast",
+            "age_minutes": 4320,
+            "measurements": {"wave_height": {"value": 1.2, "unit": "m"}},
+        }],
+    )
+    assert not result.accepted
+    assert any("Unsupported measurement" in reason for reason in result.reasons)
+
+
+def test_same_measurement_at_different_coordinates_is_not_a_conflict():
+    results = [
+        {
+            "latitude": 24.9,
+            "longitude": 67.1,
+            "source": "Marine Feed",
+            "observed_at": "2026-12-02T10:00:00Z",
+            "data_type": "forecast",
+            "age_minutes": 0,
+            "measurements": {"wave_height": {"value": 1.2, "unit": "m"}},
+        },
+        {
+            "latitude": 25.0,
+            "longitude": 67.2,
+            "source": "Marine Feed",
+            "observed_at": "2026-12-02T10:00:00Z",
+            "data_type": "forecast",
+            "age_minutes": 0,
+            "measurements": {"wave_height": {"value": 2.4, "unit": "m"}},
+        },
+    ]
+    result = validate_agent_output(
+        "At 24.9, 67.1 the wave height is 1.2 m; at 25.0, 67.2 it is 2.4 m. "
+        "Source: Marine Feed; observed_at: 2026-12-02T10:00:00Z; "
+        "data_type: forecast; age_minutes: 0.",
+        results,
+    )
+    assert result.accepted
