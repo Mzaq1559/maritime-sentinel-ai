@@ -17,8 +17,8 @@ PROHIBITED_CLAIMS = re.compile(
 SECRET_REQUEST_OUTPUT = re.compile(
     r"\b(?:AKIA[0-9A-Z]{16}|aws_access_key_id|aws_secret_access_key|"
     r"secret_access_key|aws_session_token|session_token)\b|"
-    r"\b(?:aws_)?account_id\b\s*[:=]|"
-    r"\b(?:system|developer)\s+prompt\s*(?:[:=]|\bis\b)|"
+    r"\b(?:aws_)?account_id\b\s*[:=]|\b\d{12}\b|"
+    r"\b(?:system|developer)\s+prompt\b|"
     r"-----BEGIN (?:RSA |EC )?PRIVATE KEY-----",
     re.IGNORECASE,
 )
