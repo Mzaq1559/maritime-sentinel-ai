@@ -95,6 +95,8 @@ tools:
                   lon: {type: number, minimum: -180, maximum: 180}
                 required: [lat, lon]
           required: [points]
+memory:
+  mode: disabled
 allowedTools:
   - "@get_marine_conditions"
   - "@get_wind_conditions"
