@@ -2,7 +2,7 @@
 
 The harness owns the model/orchestration loop. Its four inline functions are
 handed back to this backend for execution through the exact allowlist router.
-No browser, shell, filesystem, arbitrary MCP, or code-interpreter tool is exposed.
+No browser, shell, filesystem, arbitrary MCP, or code-interpreter tool is selected; allowedTools is restricted on every invocation.
 """
 from __future__ import annotations
 
