@@ -36,3 +36,42 @@ def test_rejects_official_warning_claim():
 def test_rejects_measurement_without_attribution():
     result = validate_agent_output("Wind speed is 32 km/h.", [{"wind_speed_kmh": 32}])
     assert not result.accepted
+
+
+
+def test_accepts_measurements_for_distinct_locations_without_false_conflict():
+    results = [{
+        "count": 2,
+        "comparisons": [
+            {
+                "latitude": 1.0,
+                "longitude": 2.0,
+                "measurements": {
+                    "wave": {
+                        "value": 1.1,
+                        "unit": "m",
+                        "source": "Open-Meteo Marine API",
+                        "observed_at": "2026-12-02T10:00:00Z",
+                        "data_type": "forecast",
+                        "age_minutes": 0,
+                    }
+                },
+            },
+            {
+                "latitude": 3.0,
+                "longitude": 4.0,
+                "measurements": {
+                    "wave": {
+                        "value": 2.1,
+                        "unit": "m",
+                        "source": "Open-Meteo Marine API",
+                        "observed_at": "2026-12-02T10:00:00Z",
+                        "data_type": "forecast",
+                        "age_minutes": 0,
+                    }
+                },
+            },
+        ],
+    }]
+    result = validate_agent_output("Wave heights are 1.1 m and 2.1 m.", results)
+    assert result.accepted
