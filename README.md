@@ -61,7 +61,7 @@ backend/
     agent/               AgentCore managed harness client + inline tool schemas
 config/                  Centralized prototype thresholds
 docs/                    Architecture, rules, security, tests, data, deployment
-frontend/                React + Vite dashboard (later phase)
+frontend/                Responsive same-origin dashboard (Leaflet map + vanilla JS)
 tests/
   unit/                  Deterministic unit tests
   adversarial/           Mock-only T1–T9 regression cases
@@ -77,11 +77,24 @@ export APP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(3
 uvicorn app.api.main:app --app-dir backend --reload
 ```
 
-The API exposes `/health`, `POST /tools/{tool_name}`, and `POST /agent/chat`. The two POST routes require an `X-API-Key` header matching the server-side `APP_API_TOKEN`; they fail closed if no token is configured. The AgentCore endpoint also requires a deployed harness ARN in `AGENTCORE_HARNESS_ARN` and AWS credentials from the standard credential chain. Never put the API token in browser JavaScript; a future frontend needs a server-side proxy or proper user authentication.
+The same-origin dashboard is served at `/` with map assets under `/assets`. It provides coordinate selection, forecast metrics, deterministic screening display, provenance labels, and an AgentCore chat panel. The API exposes `/health`, `POST /tools/{tool_name}`, and `POST /agent/chat`. Both POST routes require an `X-API-Key` header matching the server-side `APP_API_TOKEN`; the dashboard asks for this token at runtime and keeps it only in page memory (it is not persisted). Do not publish a shared token to untrusted users. A public deployment needs proper per-user authentication, rate limiting, abuse monitoring, and a server-side secret store. The AgentCore endpoint also requires a deployed harness ARN in `AGENTCORE_HARNESS_ARN` and AWS credentials from the standard credential chain.
+
+## Run with Docker
+
+Build and start the API/dashboard container:
+
+```bash
+docker build -t maritime-sentinel-ai .
+docker run --rm -p 8000:8000 \
+  -e APP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+  maritime-sentinel-ai
+```
+
+Open `http://localhost:8000`. The container runs as a non-root user and includes a `/health` health check. AgentCore chat still requires a deployed harness ARN, AWS credentials supplied through a secure runtime identity, and the optional `agentcore` dependency; the default image intentionally does not install Boto3. For cloud deployment, inject `APP_API_TOKEN` through the platform's secret manager and attach an IAM role rather than baking credentials into the image.
 
 ## Test status
 
-Unit and adversarial regression tests have been authored but **have not yet been executed/verified**. GitHub Actions is configured to run Ruff and pytest on pushes and pull requests. Once the environment is installed, run:
+Unit, dashboard, and mock adversarial regression tests are maintained in the repository. GitHub Actions runs Ruff and pytest on pushes and pull requests; check the Actions tab for the latest result. A green CI run verifies the automated test suite, not live AWS provisioning or production readiness. Once the environment is installed, run:
 
 ```bash
 python -m pip install -e ".[dev]"
