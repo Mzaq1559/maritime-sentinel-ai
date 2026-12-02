@@ -140,7 +140,7 @@ def _collect(
                 pair = (float(number), _normalize_unit(str(unit)))
                 allowed.add(pair)
                 support_records.setdefault(pair, []).append(_metadata_payload(child_context))
-                identity = f"{scope}:{key}:{child_context.get('observed_at', timestamp_scope)}"
+                identity = f"{scope}:{key}"
                 by_measurement.setdefault(identity, set()).add(float(number))
             _collect(value, child_context, allowed, by_measurement, support_records, scope)
             continue
@@ -156,7 +156,7 @@ def _collect(
             pair = (float(value), _normalize_unit(unit))
             allowed.add(pair)
             support_records.setdefault(pair, []).append(_metadata_payload(metadata_context))
-            identity = f"{scope}:{key}:{timestamp_scope}"
+            identity = f"{scope}:{key}"
             by_measurement.setdefault(identity, set()).add(float(value))
 
 
