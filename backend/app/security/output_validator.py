@@ -166,7 +166,7 @@ def _unit_for_key(key: str) -> str | None:
 
 def _normalize_unit(unit: str) -> str:
     value = unit.strip().lower()
-    if value in {"meter", "meters"}:
+    if value in {"meter", "meters", "metre", "metres"}:
         return "m"
     if value in {"second", "seconds"}:
         return "s"
