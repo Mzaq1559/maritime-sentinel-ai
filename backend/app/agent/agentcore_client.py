@@ -299,8 +299,9 @@ def invoke_agentcore(
 
         # AgentCore requires the assistant toolUse and matching user toolResult
         # in the same follow-up invocation; it does not persist a partial handoff.
+        assistant_content = ([{"text": answer}] if answer else []) + assistant_tool_uses
         messages = [
-            {"role": "assistant", "content": assistant_tool_uses},
+            {"role": "assistant", "content": assistant_content},
             {"role": "user", "content": user_tool_results},
         ]
 
