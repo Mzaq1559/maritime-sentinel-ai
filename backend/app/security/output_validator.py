@@ -97,6 +97,17 @@ def _collect(
 ) -> None:
     for key, value in item.items():
         if isinstance(value, dict):
+            # Normalized measurement object: {"wave_height": {"value": 1.2, "unit": "m"}}
+            number = value.get("value")
+            unit = value.get("unit") or _unit_for_key(key)
+            if (
+                isinstance(number, (int, float))
+                and not isinstance(number, bool)
+                and unit
+                and _has_complete_metadata(root)
+            ):
+                allowed.add((float(number), _normalize_unit(str(unit))))
+                by_measurement.setdefault(key, set()).add(float(number))
             _collect(value, root, allowed, by_measurement)
             continue
         if isinstance(value, list):
@@ -106,14 +117,10 @@ def _collect(
             continue
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
-        unit = item.get("unit") or _unit_for_key(key)
-        if not unit:
-            continue
-        if not _has_complete_metadata(root):
-            continue
-        normalized = _normalize_unit(str(unit))
-        allowed.add((float(value), normalized))
-        by_measurement.setdefault(key, set()).add(float(value))
+        unit = _unit_for_key(key)
+        if unit and _has_complete_metadata(root):
+            allowed.add((float(value), _normalize_unit(unit)))
+            by_measurement.setdefault(key, set()).add(float(value))
 
 
 def _unit_for_key(key: str) -> str | None:
