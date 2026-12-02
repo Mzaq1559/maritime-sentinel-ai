@@ -36,7 +36,7 @@ The backend passes the four tool definitions and the four matching @tool_name al
 - Runtime ARN environment variable: AGENTCORE_HARNESS_ARN
 - Optional Boto3 dependency: pip install -e ".[agentcore]"
 
-The template disables memory for the MVP and uses global.anthropic.claude-sonnet-5-5. This is a valid Bedrock global inference profile ID, but confirm model access, Marketplace terms, regional availability, and pricing in the chosen Region before deployment. Replace the model ID if necessary.
+The template disables memory for the MVP and uses the documented Bedrock global inference profile global.anthropic.claude-sonnet-4-6. This model is billed through AWS Marketplace, not under the Amazon Bedrock line item. Confirm account access, Marketplace terms, regional availability, and current pricing before deployment. Replace the model ID if necessary.
 
 The application sets limits of 8 iterations, 2,048 output tokens, and 90 seconds on every invocation.
 
@@ -52,7 +52,7 @@ From a working directory beside this repository:
 
     npm install -g @aws/agentcore
 
-    agentcore create --name MaritimeSentinel --model-provider Bedrock --memory none
+    agentcore create --name MaritimeSentinel --memory none
     cd MaritimeSentinel
 
     # Replace this path with the actual location of the cloned repository.
