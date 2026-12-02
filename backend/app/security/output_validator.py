@@ -123,7 +123,6 @@ def _collect(
     if isinstance(item.get("latitude"), (int, float)) and isinstance(item.get("longitude"), (int, float)):
         scope = f"{item['latitude']:.5f},{item['longitude']:.5f}"
     metadata_context = item if _has_complete_metadata(item) else root
-    timestamp_scope = metadata_context.get("observed_at", "") if _has_complete_metadata(metadata_context) else ""
 
     for key, value in item.items():
         if isinstance(value, dict):
