@@ -1,1 +1,1 @@
-"""Amazon Bedrock Managed Agents integration adapters."""
+"""Amazon Bedrock AgentCore managed harness integration."""
