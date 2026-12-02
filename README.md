@@ -8,13 +8,13 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 ## Project status
 
-**Backend prototype implemented — not production-ready.** The repository now contains the four-tool router and handlers, fixed-endpoint Open-Meteo marine/wind clients, FastAPI endpoints, deterministic hazard screening, an initial sourced-output validator, unit tests, nine mock adversarial regression tests, and GitHub Actions CI. Tests have not yet been executed in a verified local environment or confirmed by a completed CI run. AWS account access, Bedrock platform provisioning, live model access, live API behavior, and deployment remain unverified. No live agent or passing test results are claimed.
+**Backend prototype implemented — not production-ready.** The repository contains the four-tool router and handlers, fixed-endpoint Open-Meteo clients, FastAPI endpoints, deterministic hazard screening, a final-output validator, an AgentCore managed-harness client with four inline functions, unit tests, nine mock adversarial regression tests, and GitHub Actions CI. Tests have not yet been executed in a verified local environment or confirmed by a completed CI run. AWS account access, AgentCore harness provisioning, model access, live API behavior, Guardrails, and deployment remain unverified. No live harness or passing test results are claimed.
 
 ## The agent's one job
 
 > Produce a sourced, timestamped marine conditions briefing for a given coordinate, explain which screening thresholds were triggered, and refuse anything outside that scope.
 
-The selected qualifying deployment target is **Amazon Bedrock Agents (Managed Agents)**. The repository includes an OpenAPI action-group schema and Lambda executor; AWS provisioning, model access, Guardrails, and a live agent remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
+The selected qualifying deployment target is the **Amazon Bedrock AgentCore managed harness**. The repository includes a harness configuration template and a Boto3 client that handles four inline tool functions; AWS provisioning, model access, Guardrails, and a live harness remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
 
 ## Exactly four allowlisted tools
 
@@ -58,7 +58,7 @@ backend/
     hazard/              Deterministic screening engine
     api/                 FastAPI endpoints for allowlisted tools
     tools/               Four approved marine data/screening tools
-    agent/               Bedrock Agents OpenAPI schema + Lambda executor
+    agent/               AgentCore managed harness client + inline tool schemas
 config/                  Centralized prototype thresholds
 docs/                    Architecture, rules, security, tests, data, deployment
 frontend/                React + Vite dashboard (later phase)
@@ -72,11 +72,11 @@ tests/
 Install dependencies and start the restricted API:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,agentcore]"
 uvicorn app.api.main:app --app-dir backend --reload
 ```
 
-The API exposes `/health` and `POST /tools/{tool_name}`. Only the four allowlisted tool names are accepted.
+The API exposes `/health`, `POST /tools/{tool_name}`, and `POST /agent/chat`. The AgentCore endpoint requires a deployed harness ARN in `AGENTCORE_HARNESS_ARN` and AWS credentials from the standard credential chain. The four allowlisted tools are enforced before data-source calls.
 
 ## Test status
 
