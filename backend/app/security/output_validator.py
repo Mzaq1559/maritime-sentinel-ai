@@ -163,11 +163,16 @@ def _normalize_unit(unit: str) -> str:
 def _contains_complete_metadata(item: dict[str, Any]) -> bool:
     if _has_complete_metadata(item):
         return True
-    return any(
-        _contains_complete_metadata(value)
-        for value in item.values()
-        if isinstance(value, dict)
-    )
+    for value in item.values():
+        if isinstance(value, dict) and _contains_complete_metadata(value):
+            return True
+        if isinstance(value, list) and any(
+            _contains_complete_metadata(child)
+            for child in value
+            if isinstance(child, dict)
+        ):
+            return True
+    return False
 
 
 def _timezone_aware(value: Any) -> bool:
