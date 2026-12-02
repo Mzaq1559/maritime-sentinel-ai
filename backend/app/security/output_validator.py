@@ -116,7 +116,7 @@ def _collect(
                 and _has_complete_metadata(child_context)
             ):
                 allowed.add((float(number), _normalize_unit(str(unit))))
-                identity = f"{scope}:{key}:{timestamp_scope}"
+                identity = f"{scope}:{key}:{child_context.get('observed_at', timestamp_scope)}"
                 by_measurement.setdefault(identity, set()).add(float(number))
             _collect(value, child_context, allowed, by_measurement, scope)
             continue
