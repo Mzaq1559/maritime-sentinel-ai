@@ -40,6 +40,19 @@ The template disables memory for the MVP and uses the documented Bedrock global 
 
 The application sets limits of 8 iterations, 2,048 output tokens, and 90 seconds on every invocation.
 
+## Container build and local smoke test
+
+The repository includes a minimal non-root Docker image for the FastAPI API and same-origin dashboard. It does not install the optional Boto3 dependency by default, does not contain AWS credentials, and does not provision AWS resources.
+
+    docker build -t maritime-sentinel-ai .
+    docker run --rm -p 8000:8000 \
+      -e APP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+      maritime-sentinel-ai
+
+Verify `http://localhost:8000/health` returns the prototype health response and open `http://localhost:8000` for the dashboard. The health check verifies process availability only; it does not verify upstream marine data or AgentCore connectivity.
+
+For a cloud runtime, inject `APP_API_TOKEN` through the platform secret manager. Attach a least-privilege IAM role to the workload for AgentCore invocation; never copy AWS access keys into the image or environment file. The default container does not enable public unauthenticated API access.
+
 ## Create and deploy the managed harness
 
 Prerequisites:
