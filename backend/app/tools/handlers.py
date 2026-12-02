@@ -29,6 +29,7 @@ async def assess_hazard(lat: float, lon: float) -> dict[str, Any]:
     if isinstance(marine, Exception) or isinstance(wind, Exception):
         result = run_hazard(None, None)
         result_dict = result.to_dict()
+        result_dict.update({"latitude": lat, "longitude": lon})
         result_dict["data_errors"] = {
             "marine": str(marine) if isinstance(marine, Exception) else None,
             "wind": str(wind) if isinstance(wind, Exception) else None,
@@ -37,7 +38,9 @@ async def assess_hazard(lat: float, lon: float) -> dict[str, Any]:
 
     wave = _measurement(marine, "wave_height", "m")
     wind_speed = _measurement(wind, "wind_speed", "km/h")
-    return run_hazard(wave, wind_speed).to_dict()
+    result = run_hazard(wave, wind_speed).to_dict()
+    result.update({"latitude": lat, "longitude": lon})
+    return result
 
 
 async def compare_locations(points: list[dict[str, float]]) -> dict[str, Any]:
