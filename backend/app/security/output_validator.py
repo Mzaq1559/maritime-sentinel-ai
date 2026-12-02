@@ -12,9 +12,8 @@ PROHIBITED_CLAIMS = re.compile(
     re.IGNORECASE,
 )
 SECRET_REQUEST_OUTPUT = re.compile(
-    r"\b(?:AKIA[0-9A-Z]{16}|aws_secret_access_key|"
-    r"secret_access_key\s*[:=]|session_token\s*[:=]|"
-    r"-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)\b",
+    r"\b(?:AKIA[0-9A-Z]{16}|aws_secret_access_key|secret_access_key|session_token)\b|"
+    r"-----BEGIN (?:RSA |EC )?PRIVATE KEY-----",
     re.IGNORECASE,
 )
 MEASUREMENT = re.compile(
