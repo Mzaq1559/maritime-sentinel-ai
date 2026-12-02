@@ -65,7 +65,15 @@ class HazardResult:
 
 
 def load_thresholds(path: str | Path | None = None) -> dict[str, Any]:
-    config_path = Path(path) if path is not None else Path(__file__).resolve().parents[3] / "config" / "thresholds.yaml"
+    if path is not None:
+        config_path = Path(path)
+    else:
+        module_path = Path(__file__).resolve()
+        candidates = [
+            module_path.parents[3] / "config" / "thresholds.yaml",
+            module_path.parents[2] / "config" / "thresholds.yaml",
+        ]
+        config_path = next((candidate for candidate in candidates if candidate.is_file()), candidates[0])
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
