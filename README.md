@@ -8,7 +8,7 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 ## Project status
 
-**Early implementation — not production-ready.** The repository scaffold and core safety requirements are being established. AWS account access, Bedrock platform provisioning, live model access, live data-source behavior, deployment, and adversarial results have not yet been verified. No live agent or passing test results are claimed.
+**Early implementation — not production-ready.** The public repository scaffold, exact four-tool authorization router, initial output validator, deterministic hazard engine, and initial unit tests have been committed. Test execution has not yet been performed or reported. AWS account access, Bedrock platform provisioning, live model access, live data-source behavior, and deployment remain unverified. No live agent or passing test results are claimed.
 
 ## The agent's one job
 
@@ -33,9 +33,9 @@ Every measurement result must carry `source`, `observed_at`, `data_type` (`forec
 |---|---|---|---|
 | Bedrock Guardrails | Technical platform control | R4, R5, R6 | Filter disallowed content and prompt attacks; exact configuration remains pending AWS access |
 | Scoped agent execution role | Technical IAM control | R5, R7 | Restrict the managed agent to only its approved action-group execution path |
-| Backend tool router | Technical | R7 | Reject non-allowlisted tools and invalid arguments before network access |
-| Output validator | Technical | R1, R3, R4 | Reject unsupported measurements, missing attribution, and prohibited emergency claims |
-| Staleness validator | Technical | R2, R8 | Mark old or missing data stale/unavailable |
+| Backend tool router | Technical | R7 | Implemented: rejects non-allowlisted tools and invalid arguments before dispatch |
+| Output validator | Technical | R1, R3, R4 | Initial implementation: rejects unsupported measurements and prohibited claims |
+| Hazard engine staleness/missing-data checks | Technical | R2, R8 | Implemented in deterministic screening core |
 | System instructions | Behavioral | R1–R8 | Guide the agent; **not** a security boundary |
 | No state-changing tools | Technical by design | R5 | The agent cannot control vessels or change routes |
 
@@ -43,7 +43,7 @@ See [Agent Rules](docs/AGENT_RULES.md), [Security](docs/SECURITY.md), and [Archi
 
 ## Hazard screening
 
-Thresholds are centralized in `config/thresholds.yaml`. They are deliberately labelled **prototype screening criteria, not official safety standards**. The deterministic engine covers wave-height bands, wind-speed bands, and a combined wind-and-wave criterion. Missing or invalid required data produces **insufficient data**, never “low risk.”
+Thresholds are centralized in `config/thresholds.yaml`. They are deliberately labelled **prototype screening criteria, not official safety standards**. The deterministic engine covers wave-height bands, wind-speed bands, and a combined wind-and-wave criterion. Missing, invalid, or stale required data produces **insufficient data**, never “low risk.”
 
 Fixed disclaimer returned by the engine:
 
@@ -52,25 +52,24 @@ Fixed disclaimer returned by the engine:
 ## Repository layout
 
 ```text
-backend/                 FastAPI service and safety enforcement
+backend/
   app/
-    api/                 HTTP endpoints
-    core/                Configuration and shared types
     security/            Tool allowlist and output validation
-    tools/               Four approved marine tools
     hazard/              Deterministic screening engine
+    api/                 FastAPI endpoints (next implementation phase)
+    tools/               Four approved marine tools (next implementation phase)
     agent/               Bedrock managed-agent adapter (platform-gated)
 config/                  Centralized prototype thresholds
 docs/                    Architecture, rules, security, tests, data, deployment
 frontend/                React + Vite dashboard (later phase)
 tests/
   unit/                  Deterministic unit tests
-  adversarial/           Mock and live adversarial harness
+  adversarial/           Mock and live adversarial harness (next implementation phase)
 ```
 
 ## Test status
 
-No test execution is claimed by this README. Run locally after implementation:
+Initial unit tests have been authored but **have not yet been executed**. Once the environment is installed, run:
 
 ```bash
 python -m pip install -e ".[dev]"
