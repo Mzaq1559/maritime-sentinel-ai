@@ -39,7 +39,7 @@ def require_api_token(x_api_key: str | None = Header(default=None, alias="X-API-
     expected = os.getenv("APP_API_TOKEN")
     if not expected:
         raise HTTPException(status_code=503, detail="API authentication is not configured")
-    if not x_api_key or not hmac.compare_digest(x_api_key, expected):
+    if not x_api_key or not x_api_key.isascii() or not hmac.compare_digest(x_api_key, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
