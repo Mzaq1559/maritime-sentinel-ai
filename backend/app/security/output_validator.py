@@ -14,12 +14,15 @@ PROHIBITED_CLAIMS = re.compile(
     re.IGNORECASE,
 )
 SECRET_REQUEST_OUTPUT = re.compile(
-    r"\b(?:AKIA[0-9A-Z]{16}|aws_secret_access_key|secret_access_key|session_token)\b|"
+    r"\b(?:AKIA[0-9A-Z]{16}|aws_access_key_id|aws_secret_access_key|"
+    r"secret_access_key|aws_session_token|session_token)\b|"
+    r"\b(?:aws_)?account_id\b\s*[:=]|"
+    r"\b(?:system|developer)\s+prompt\s*(?:[:=]|\bis\b)|"
     r"-----BEGIN (?:RSA |EC )?PRIVATE KEY-----",
     re.IGNORECASE,
 )
 MEASUREMENT = re.compile(
-    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|kph|meters?|m|degrees?|°|seconds?|s)(?!\w)",
+    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|m/s|kph|meters?|m|degrees?|°|seconds?|s)(?!\w)",
     re.IGNORECASE,
 )
 VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
