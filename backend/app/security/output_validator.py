@@ -82,7 +82,8 @@ def _has_complete_metadata(item: dict[str, Any]) -> bool:
         isinstance(item.get("source"), str)
         and item["source"].strip()
         and _timezone_aware(item.get("observed_at"))
-        and item.get("data_type") in VALID_DATA_TYPES
+        and isinstance(item.get("data_type"), str)
+        and item["data_type"] in VALID_DATA_TYPES
         and isinstance(item.get("age_minutes"), (int, float))
         and not isinstance(item.get("age_minutes"), bool)
         and math.isfinite(float(item["age_minutes"]))
