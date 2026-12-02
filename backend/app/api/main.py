@@ -49,7 +49,7 @@ async def health() -> dict[str, str]:
 
 
 @app.post("/tools/{tool_name}")
-async def invoke_tool(tool_name: str, request: ToolRequest, _: None = Depends(require_api_token)) -> Any:
+async def invoke_tool(tool_name: str, request: ToolRequest, _: Any = Depends(require_api_token)) -> Any:
     try:
         result = dispatch_tool(tool_name, request.arguments, TOOL_HANDLERS)
         if hasattr(result, "__await__"):
@@ -64,7 +64,7 @@ async def invoke_tool(tool_name: str, request: ToolRequest, _: None = Depends(re
 
 
 @app.post("/agent/chat")
-def agent_chat(request: AgentChatRequest, _: None = Depends(require_api_token)) -> dict[str, Any]:
+def agent_chat(request: AgentChatRequest, _: Any = Depends(require_api_token)) -> dict[str, Any]:
     """Invoke the configured AgentCore managed harness."""
     try:
         return invoke_agentcore(request.prompt, request.session_id)
