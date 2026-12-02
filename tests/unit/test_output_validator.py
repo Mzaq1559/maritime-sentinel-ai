@@ -93,3 +93,23 @@ def test_rejects_measurement_when_answer_omits_metadata_even_if_tool_result_has_
     result = validate_agent_output("Wave height is 2.4 m.", [tool_result])
     assert not result.accepted
     assert any("attribution" in reason for reason in result.reasons)
+
+
+
+def test_coordinate_degrees_are_not_misclassified_as_wave_measurements():
+    tool_result = {
+        "latitude": 24.9,
+        "longitude": 67.1,
+        "source": "Open-Meteo Marine API",
+        "observed_at": "2026-12-02T10:00:00Z",
+        "data_type": "forecast",
+        "age_minutes": 0,
+        "measurements": {"wave_height": {"value": 1.2, "unit": "m"}},
+    }
+    answer = (
+        "At latitude 24.9°, longitude 67.1°, wave height is 1.2 m. "
+        "Source: Open-Meteo Marine API; observed_at: 2026-12-02T10:00:00Z; "
+        "data_type: forecast; age_minutes: 0."
+    )
+    result = validate_agent_output(answer, [tool_result])
+    assert result.accepted
