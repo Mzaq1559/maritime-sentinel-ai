@@ -3,7 +3,7 @@ from app.security.output_validator import validate_agent_output
 
 def test_accepts_sourced_measurement_from_tool_result():
     result = validate_agent_output(
-        "Wave height is 2.4 m.",
+        "Wave height is 2.4 m. Source: Open-Meteo Marine API; observed_at: 2026-12-02T10:00:00Z; data_type: forecast; age_minutes: 0.",
         [{
             "wave_height_m": 2.4,
             "source": "Open-Meteo Marine API",
@@ -73,5 +73,9 @@ def test_accepts_measurements_for_distinct_locations_without_false_conflict():
             },
         ],
     }]
-    result = validate_agent_output("Wave heights are 1.1 m and 2.1 m.", results)
+    result = validate_agent_output(
+        "Wave heights are 1.1 m and 2.1 m. Source: Open-Meteo Marine API; "
+        "observed_at: 2026-12-02T10:00:00Z; data_type: forecast; age_minutes: 0.",
+        results,
+    )
     assert result.accepted
