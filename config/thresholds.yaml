@@ -1,0 +1,13 @@
+# PROTOTYPE SCREENING CRITERIA — NOT OFFICIAL SAFETY STANDARDS.
+# These placeholder values are intentionally configurable and must not be
+# represented as certified marine safety limits.
+wave_height_m:
+  elevated: 2.0
+  high: 3.0
+wind_speed_kmh:
+  elevated: 30.0
+  high: 45.0
+combined:
+  elevated_wave_height_m: 1.5
+  elevated_wind_speed_kmh: 35.0
+stale_after_minutes: 180
