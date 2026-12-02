@@ -16,7 +16,7 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 | Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; invoked for every AgentCore inline function; tests authored, not yet run |
 | Fixed-endpoint marine/wind clients; no arbitrary URL input | TECHNICAL | R1, R3, R7 | Implemented in `backend/app/tools/open_meteo.py`; live API behavior not yet verified |
 | Inline tool handoff and exact invocation-level allowedTools selectors | TECHNICAL | R5, R7 | Implemented in `backend/app/agent/agentcore_client.py`; live harness handoff not yet verified |
-| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4, R8 | Initial implementation in `backend/app/security/output_validator.py`; checks metadata, freshness, numeric support, prohibited claims, and conflicts; tests authored, not yet run |
+| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4, R8 | Implemented in `backend/app/security/output_validator.py` and invoked on AgentCore final answers; checks numeric support, in-answer source/timestamp/data-type/age attribution, freshness, prohibited claims, and conflicts; tests authored, not yet run |
 | Staleness and missing-data validator | TECHNICAL | R2, R8 | Implemented in deterministic hazard engine and checked in output guard; live integration pending |
 | No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint and router allowlist |
 | Agent instructions | BEHAVIORAL | R1–R8 | Not a security boundary |
