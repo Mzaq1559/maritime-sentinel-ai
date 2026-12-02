@@ -76,7 +76,8 @@ def test_agentcore_handoff_executes_only_allowlisted_inline_tool(monkeypatch, so
     assert len(fake.calls) == 2
     assert fake.calls[0]["allowedTools"] == agentcore_client.ALLOWED_TOOL_SELECTORS
     assert fake.calls[0]["tools"] == agentcore_client.INLINE_TOOLS
-    assert "toolResult" in fake.calls[1]["messages"][0]["content"][0]
+    assert "toolUse" in fake.calls[1]["messages"][0]["content"][0]
+    assert "toolResult" in fake.calls[1]["messages"][1]["content"][0]
 
 
 def test_agentcore_output_guard_rejects_fabricated_measurement(monkeypatch, sourced_marine_result):
