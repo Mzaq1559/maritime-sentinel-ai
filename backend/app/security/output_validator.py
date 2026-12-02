@@ -28,7 +28,7 @@ MEASUREMENT = re.compile(
 )
 VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
 COORDINATE_CONTEXT = re.compile(
-    r"\\b(?:lat(?:itude)?|lon(?:gitude)?)\\s*[:=]?\\s*-?\\d+(?:\\.\\d+)?\\s*°?",
+    r"\b(?:lat(?:itude)?|lon(?:gitude)?)\s*[:=]?\s*-?\d+(?:\.\d+)?\s*°?",
     re.IGNORECASE,
 )
 
