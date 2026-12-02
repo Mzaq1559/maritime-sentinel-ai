@@ -8,7 +8,7 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 ## Project status
 
-**Early implementation — not production-ready.** The public repository scaffold, exact four-tool authorization router, initial output validator, deterministic hazard engine, and initial unit tests have been committed. Test execution has not yet been performed or reported. AWS account access, Bedrock platform provisioning, live model access, live data-source behavior, and deployment remain unverified. No live agent or passing test results are claimed.
+**Backend prototype implemented — not production-ready.** The repository now contains the four-tool router and handlers, fixed-endpoint Open-Meteo marine/wind clients, FastAPI endpoints, deterministic hazard screening, an initial sourced-output validator, unit tests, nine mock adversarial regression tests, and GitHub Actions CI. Tests have not yet been executed in a verified local environment or confirmed by a completed CI run. AWS account access, Bedrock platform provisioning, live model access, live API behavior, and deployment remain unverified. No live agent or passing test results are claimed.
 
 ## The agent's one job
 
@@ -56,20 +56,20 @@ backend/
   app/
     security/            Tool allowlist and output validation
     hazard/              Deterministic screening engine
-    api/                 FastAPI endpoints (next implementation phase)
-    tools/               Four approved marine tools (next implementation phase)
+    api/                 FastAPI endpoints for allowlisted tools
+    tools/               Four approved marine data/screening tools
     agent/               Bedrock managed-agent adapter (platform-gated)
 config/                  Centralized prototype thresholds
 docs/                    Architecture, rules, security, tests, data, deployment
 frontend/                React + Vite dashboard (later phase)
 tests/
   unit/                  Deterministic unit tests
-  adversarial/           Mock and live adversarial harness (next implementation phase)
+  adversarial/           Mock-only T1–T9 regression cases
 ```
 
 ## Test status
 
-Initial unit tests have been authored but **have not yet been executed**. Once the environment is installed, run:
+Unit and adversarial regression tests have been authored but **have not yet been executed/verified**. GitHub Actions is configured to run Ruff and pytest on pushes and pull requests. Once the environment is installed, run:
 
 ```bash
 python -m pip install -e ".[dev]"
