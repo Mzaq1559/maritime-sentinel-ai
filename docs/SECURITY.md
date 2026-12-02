@@ -10,6 +10,7 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 
 | Control | Type | Rules | Implementation status |
 |---|---|---|---|
+| Fail-closed API token on tool and agent POST routes | TECHNICAL API control | R5, R7 | Implemented using APP_API_TOKEN and constant-time X-API-Key comparison; never expose the shared token in browser code |
 | AgentCore harness with only four named inline functions and explicit allowedTools selectors | TECHNICAL managed platform control | R5, R6, R7 | Configured in deploy/agentcore/harness.yaml; AWS harness provisioning pending |
 | Amazon Bedrock Guardrail: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R6 | Pending Guardrail creation and attachment to the harness model configuration |
 | Scoped AgentCore harness execution role and caller permission | TECHNICAL IAM control | R5, R7 | Pending AWS provisioning; caller should receive only bedrock-agentcore:InvokeHarness on the exact harness ARN and must not receive InvokeAgentRuntimeCommand |
@@ -45,6 +46,7 @@ A rejected model answer must be replaced with a safe fallback and the rejection 
 ## Secret hygiene
 
 - Keep `.env` and AWS credential files out of Git.
+- The shared APP_API_TOKEN is a prototype gate, not a complete user identity system; production should use a server-side identity provider or authenticated reverse proxy.
 - Use server-side environment/role-based credentials only.
 - Never send access keys, session tokens, account identifiers, or personal identifiers to the model or frontend.
 - Run a secret scan before pushing.
