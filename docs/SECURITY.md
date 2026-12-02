@@ -23,10 +23,11 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 
 ## IAM design principles
 
-The managed agent execution role must be scoped to only the specific action-group execution path needed by this application. It must not have:
+The AgentCore harness execution role must be scoped to the model, runtime, and logging permissions it needs. The FastAPI caller identity should receive only bedrock-agentcore:InvokeHarness on the exact harness ARN. It must not have:
 - `*` resource permissions where a resource ARN can be specified;
 - Secrets Manager read access;
 - arbitrary IAM, networking, compute, or data-store write permissions;
+- bedrock-agentcore:InvokeAgentRuntimeCommand for callers, because it bypasses the harness allowedTools selection;
 - vessel-control or route-management permissions.
 
 The final IAM policy depends on the deployed AgentCore harness ARN, model, and optional Guardrail ARN. Generate it only after those resources exist; do not paste a speculative wildcard policy into production. Do not grant the caller bedrock-agentcore:InvokeAgentRuntimeCommand, which bypasses the harness tool-selection loop.
@@ -35,7 +36,7 @@ The final IAM policy depends on the deployed AgentCore harness ARN, model, and o
 
 The backend must reject:
 - environmental numbers not present in validated tool results;
-- measurements without source and timestamp;
+- measurements without source, timezone-aware timestamp, data type, and freshness metadata;
 - stale values represented as current;
 - claims of official warnings, emergencies, distress events, or incidents not supported by an authorized source.
 
