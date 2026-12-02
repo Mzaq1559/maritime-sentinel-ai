@@ -75,7 +75,7 @@ Install the application and optional AgentCore SDK dependency:
     export AWS_REGION="<your-region>"
     uvicorn app.api.main:app --app-dir backend --reload
 
-The FastAPI endpoint POST /agent/chat invokes bedrock-agentcore:InvokeHarness, processes inline tool handoffs, executes the approved backend handlers, and validates the final response against collected tool results. The endpoint is not usable until a real harness ARN and AWS credentials are configured.
+The FastAPI endpoint POST /agent/chat invokes bedrock-agentcore:InvokeHarness, processes inline tool handoffs, executes the approved backend handlers, and validates the final response against collected tool results. The endpoint is not usable until a real harness ARN and AWS credentials are configured. Both POST API routes also require the X-API-Key header to match APP_API_TOKEN; the server fails closed if that token is unset. Do not expose this shared token in browser code. Put the API behind a server-side proxy or proper identity provider before public deployment.
 
 Example request:
 
