@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+<title id="title">MARITIME SENTINEL AI architecture</title>
+<desc id="desc">Browser dashboard calls an authenticated FastAPI backend. AgentCore managed harness selects among four inline functions. The backend authorizes them through a strict tool router, calls Open-Meteo marine and forecast APIs and deterministic hazard screening, validates sourced results, and returns a briefing. AWS deployment is pending.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071827"/><stop offset="1" stop-color="#102d43"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d7490"/><stop offset="1" stop-color="#155e75"/></linearGradient>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#6dd3df"/></marker>
+  <style>
+    .box{fill:#102b40;stroke:#3b8299;stroke-width:2;rx:18}
+    .aws{fill:#282d35;stroke:#e49a3a;stroke-width:2;rx:18}
+    .title{font:700 27px Arial,sans-serif;fill:#f3f8fc}
+    .sub{font:400 17px Arial,sans-serif;fill:#b9d2df}
+    .label{font:700 15px Arial,sans-serif;fill:#72d7e4;letter-spacing:1.2px}
+    .line{fill:none;stroke:#6dd3df;stroke-width:3;marker-end:url(#arrow)}
+    .dash{fill:none;stroke:#e49a3a;stroke-width:2.5;stroke-dasharray:9 8;marker-end:url(#arrow)}
+  </style>
+</defs>
+<rect width="1400" height="900" fill="url(#bg)"/>
+<text x="700" y="58" text-anchor="middle" class="title" font-size="34">MARITIME SENTINEL AI</text>
+<text x="700" y="88" text-anchor="middle" class="sub">Rule-constrained maritime situational awareness · logical architecture</text>
+
+<rect x="480" y="125" width="440" height="105" class="box"/>
+<text x="700" y="163" text-anchor="middle" class="label">USER INTERFACE</text>
+<text x="700" y="194" text-anchor="middle" class="title">Browser Dashboard</text>
+<text x="700" y="217" text-anchor="middle" class="sub">Map · coordinates · conditions · screening · briefing</text>
+
+<path d="M700 230 V285" class="line"/>
+<rect x="440" y="285" width="520" height="115" class="box"/>
+<text x="700" y="323" text-anchor="middle" class="label">APPLICATION BACKEND</text>
+<text x="700" y="356" text-anchor="middle" class="title">FastAPI + API Authentication</text>
+<text x="700" y="383" text-anchor="middle" class="sub">Same-origin UI · strict request validation · server-side AWS identity</text>
+
+<path d="M700 400 V455" class="line"/>
+<rect x="440" y="455" width="520" height="120" class="aws"/>
+<text x="700" y="493" text-anchor="middle" class="label" fill="#f5b65e">MANAGED AGENT PLATFORM · NOT YET DEPLOYED</text>
+<text x="700" y="528" text-anchor="middle" class="title">Amazon Bedrock AgentCore Harness</text>
+<text x="700" y="555" text-anchor="middle" class="sub">Managed model orchestration · four inline function definitions</text>
+
+<path d="M700 575 V630" class="line"/>
+<rect x="420" y="630" width="560" height="105" class="box"/>
+<text x="700" y="667" text-anchor="middle" class="label">TRUST BOUNDARY</text>
+<text x="700" y="700" text-anchor="middle" class="title">Allowlist Router + Output Validator</text>
+<text x="700" y="723" text-anchor="middle" class="sub">Authorize before dispatch · verify provenance · reject unsupported claims</text>
+
+<path d="M420 683 H230 V770" class="line"/>
+<path d="M980 683 H1170 V770" class="line"/>
+
+<rect x="55" y="770" width="350" height="95" class="box"/>
+<text x="230" y="805" text-anchor="middle" class="label">EXTERNAL DATA</text>
+<text x="230" y="837" text-anchor="middle" class="title">Open-Meteo APIs</text>
+<text x="230" y="858" text-anchor="middle" class="sub">Marine forecast · wind forecast</text>
+
+<rect x="995" y="770" width="350" height="95" class="box"/>
+<text x="1170" y="805" text-anchor="middle" class="label">DETERMINISTIC LOGIC</text>
+<text x="1170" y="837" text-anchor="middle" class="title">Hazard Screening Engine</text>
+<text x="1170" y="858" text-anchor="middle" class="sub">Configurable prototype thresholds</text>
+
+<path d="M405 817 H480 V735" class="dash"/>
+<path d="M995 817 H920 V735" class="dash"/>
+
+<text x="700" y="815" text-anchor="middle" class="sub">Results return through the validator to the dashboard</text>
+<text x="700" y="845" text-anchor="middle" class="label">NO VESSEL CONTROL · NO ROUTE CHANGES · NO GENERAL BROWSING</text>
+<text x="700" y="880" text-anchor="middle" class="sub">Logical design; AgentCore and public cloud deployment remain pending verification.</text>
+</svg>

@@ -271,7 +271,6 @@ def invoke_agentcore(
                 "validation": "incomplete",
             }
 
-        assistant_tool_uses = []
         user_tool_results = []
         for call in calls:
             tool_use_id = call.get("toolUseId")
@@ -285,25 +284,15 @@ def invoke_agentcore(
             tool_input = call.get("input")
             if not isinstance(tool_input, dict):
                 tool_input = {}
-            assistant_tool_uses.append({
-                "toolUse": {
-                    "toolUseId": tool_use_id,
-                    "name": tool_name,
-                    "input": tool_input,
-                }
-            })
             tool_result, structured_result = _execute_inline_tool(call)
             user_tool_results.append({"toolResult": tool_result})
             if structured_result is not None:
                 collected_tool_results.append(structured_result)
 
-        # AgentCore requires the assistant toolUse and matching user toolResult
-        # in the same follow-up invocation; it does not persist a partial handoff.
-        assistant_content = ([{"text": answer}] if answer else []) + assistant_tool_uses
-        messages = [
-            {"role": "assistant", "content": assistant_content},
-            {"role": "user", "content": user_tool_results},
-        ]
+        # AgentCore stores the authoritative assistant toolUse and pending
+        # inline-function call in the session. The follow-up contains only the
+        # matching user toolResult block(s); resending toolUse is incorrect.
+        messages = [{"role": "user", "content": user_tool_results}]
 
     return {
         "answer": SAFE_FAILURE,

@@ -8,13 +8,13 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 ## Project status
 
-**Backend prototype implemented — not production-ready.** The repository contains the four-tool router and handlers, fixed-endpoint Open-Meteo clients, FastAPI endpoints, deterministic hazard screening, a final-output validator, an AgentCore managed-harness client with four inline functions, unit tests, nine mock adversarial regression tests, and GitHub Actions CI. Tests have not yet been executed in a verified local environment or confirmed by a completed CI run. AWS account access, AgentCore harness provisioning, model access, live API behavior, Guardrails, and deployment remain unverified. No live harness or passing test results are claimed.
+**Working application prototype — AWS deployment pending.** The repository includes a responsive map dashboard, authenticated FastAPI endpoints, four allowlisted tools, fixed-endpoint Open-Meteo clients, deterministic hazard screening, provenance-aware output validation, an Amazon Bedrock AgentCore managed-harness integration, Docker packaging, unit tests, mock adversarial tests, and GitHub Actions CI. The latest merged PRs passed Ruff and pytest in CI. AWS account authentication, harness provisioning, model access, Guardrails, live end-to-end behavior, and public deployment have not yet been verified.
 
 ## The agent's one job
 
 > Produce a sourced, timestamped marine conditions briefing for a given coordinate, explain which screening thresholds were triggered, and refuse anything outside that scope.
 
-The selected qualifying deployment target is the **Amazon Bedrock AgentCore managed harness**. The repository includes a harness configuration template and a Boto3 client that handles four inline tool functions; AWS provisioning, model access, Guardrails, and a live harness remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
+The selected qualifying deployment target is the **Amazon Bedrock AgentCore managed harness**. The repository includes a current AgentCore Harness YAML template and a Boto3 client that handles four inline tool functions; AWS provisioning, model access, Guardrails, and a live harness remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
 
 ## Exactly four allowlisted tools
 
@@ -48,6 +48,12 @@ Thresholds are centralized in `config/thresholds.yaml`. They are deliberately la
 Fixed disclaimer returned by the engine:
 
 > screening only; not for navigation decisions.
+
+## Architecture
+
+![MARITIME SENTINEL AI logical architecture](docs/architecture.svg)
+
+The diagram shows the intended request flow and trust boundaries. AgentCore is a deployment target, not a currently live resource. See the editable [Mermaid architecture diagram](docs/ARCHITECTURE.md#logical-architecture).
 
 ## Repository layout
 
@@ -94,7 +100,7 @@ Open `http://localhost:8000`. The container runs as a non-root user and includes
 
 ## Test status
 
-Unit, dashboard, and mock adversarial regression tests are maintained in the repository. GitHub Actions runs Ruff and pytest on pushes and pull requests; check the Actions tab for the latest result. A green CI run verifies the automated test suite, not live AWS provisioning or production readiness. Once the environment is installed, run:
+Unit, dashboard, and mock adversarial regression tests are maintained in the repository. The dashboard/API milestone and adversarial-hardening milestone were merged after their pull-request checks passed Ruff and pytest. CI verifies the automated suite, not live AWS provisioning or production readiness. To reproduce locally, run:
 
 ```bash
 python -m pip install -e ".[dev]"

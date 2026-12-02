@@ -2,7 +2,7 @@
 
 ## Current status
 
-The repository contains an Amazon Bedrock AgentCore managed-harness configuration template, a Boto3 harness client, four inline-function schemas, strict tool routing, and deterministic final-output validation. **No AWS resources have been created or verified.** The harness, model access, Guardrail, execution role, and deployment remain pending.
+The repository contains a current AgentCore Harness YAML template, a Boto3 managed-harness client, four inline-function schemas, strict tool routing, and deterministic final-output validation. **No AWS resources have been created or verified.** The harness, model access, Guardrail, execution role, and deployment remain pending.
 
 ## Selected qualifying platform
 
@@ -29,14 +29,14 @@ The backend passes the four tool definitions and the four matching @tool_name al
 
 ## Harness configuration files
 
-- Harness resource template: deploy/agentcore/harness.json
+- Harness resource template: deploy/agentcore/harness.yaml
 - System prompt: deploy/agentcore/system-prompt.md
 - Harness client and tool handoff: backend/app/agent/agentcore_client.py
 - Local API endpoint: POST /agent/chat
 - Runtime ARN environment variable: AGENTCORE_HARNESS_ARN
 - Optional Boto3 dependency: pip install -e ".[agentcore]"
 
-The template disables memory for the MVP and uses the documented Bedrock global inference profile global.anthropic.claude-sonnet-4-6. This model is billed through AWS Marketplace, not under the Amazon Bedrock line item. Confirm account access, Marketplace terms, regional availability, and current pricing before deployment. Replace the model ID if necessary.
+The template disables memory for the MVP and proposes the Bedrock global inference profile global.anthropic.claude-sonnet-5-5. Confirm the exact profile exists in your selected region and account before deployment. Model inference, AgentCore Runtime resources, and observability can incur charges; check current pricing and configure an AWS Budget before proceeding.
 
 The application sets limits of 8 iterations, 2,048 output tokens, and 90 seconds on every invocation.
 
@@ -53,31 +53,55 @@ Verify `http://localhost:8000/health` returns the prototype health response and 
 
 For a cloud runtime, inject `APP_API_TOKEN` through the platform secret manager. Attach a least-privilege IAM role to the workload for AgentCore invocation; never copy AWS access keys into the image or environment file. The default container does not enable public unauthenticated API access.
 
-## Create and deploy the managed harness
+## Authenticate and verify the AWS account
 
-Prerequisites:
-- Node.js 20+ and npm for the AgentCore CLI.
-- AWS CLI configured with the intended account and Region.
-- IAM permissions to create/deploy AgentCore resources and pass the intended execution role.
-- Confirm model availability, Marketplace terms, and pricing before deployment.
+Use IAM Identity Center / AWS SSO for local CLI access. Do not create long-lived root access keys or paste credentials into chat or GitHub.
 
-From a working directory beside this repository:
+1. Sign in to the AWS console as the account owner, enable MFA on the root user, and do not use root for deployment.
+2. Enable IAM Identity Center, create a dedicated developer user, and assign a permission set for deployment. The AgentCore CLI uses CDK/CloudFormation and may need permissions to create supporting roles and resources; use a temporary deployment-admin permission set only if necessary, then reduce it after deployment.
+3. On the Ubuntu machine, configure the SSO profile:
 
+       aws configure sso --profile maritime-sentinel
+       aws sso login --profile maritime-sentinel
+       export AWS_PROFILE=maritime-sentinel
+       export AWS_REGION=ap-south-1
+       export AWS_DEFAULT_REGION="$AWS_REGION"
+       aws sts get-caller-identity
+
+   Confirm that the returned account is your new AWS account. If it is not, stop.
+
+4. Verify the candidate model/inference profile:
+
+       aws bedrock list-inference-profiles --region "$AWS_REGION"
+       aws bedrock list-foundation-models --by-provider Anthropic --region "$AWS_REGION"
+
+   Confirm that the exact model ID in deploy/agentcore/harness.yaml is available to your account. If not, select a listed model/profile and update the YAML before deploying.
+
+## Deploy the managed harness
+
+Prerequisites: Node.js 20.12+ and npm; AWS CLI authenticated through the SSO profile; IAM permissions for AgentCore, IAM role creation/pass-role, CloudFormation/CDK bootstrap, and supporting resources; verified model availability and a cost plan.
+
+Install the current AgentCore CLI and verify it is the npm CLI, not the older Python starter toolkit:
+
+    node --version
     npm install -g @aws/agentcore
+    agentcore --version
 
-    agentcore create --name MaritimeSentinel --memory none
-    cd MaritimeSentinel
+Create a small project and replace its generated harness configuration with the repository template. Run these commands from the cloned repository root:
 
-    # Replace this path with the actual location of the cloned repository.
-    cp /path/to/maritime-sentinel-ai/deploy/agentcore/harness.json app/MaritimeSentinel/harness.json
-    cp /path/to/maritime-sentinel-ai/deploy/agentcore/system-prompt.md app/MaritimeSentinel/system-prompt.md
-
-    agentcore validate
+    agentcore create --name MaritimeAI
+    cp deploy/agentcore/harness.yaml MaritimeAI/app/MaritimeAI/harness.yaml
+    cd MaritimeAI
     agentcore deploy
     agentcore status --json
 
-Record the real harness ARN shown by agentcore status. Do not invent or commit the ARN.
+The CLI creates the managed Harness and supporting resources. Wait until the harness status is READY. Record the actual harness ARN returned by agentcore status --json; do not guess or commit it. If the CLI-generated directory layout differs, inspect agentcore/agentcore.json and copy the template to the exact app/<harness-name>/harness.yaml path listed there.
 
+Test the deployed Harness once from the CLI using a new session ID:
+
+    agentcore invoke --harness MaritimeAI --session-id "$(python -c 'import uuid; print(uuid.uuid4())')" --prompt "Brief me on marine conditions at latitude 24.9 and longitude 67.1."
+
+A successful CLI response proves only that the Harness can be invoked. It does not yet prove the FastAPI inline-tool handoff, output validator, dashboard, or public application deployment.
 ## Configure the backend
 
 Install the application and optional Boto3 dependency:
