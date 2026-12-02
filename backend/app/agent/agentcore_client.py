@@ -90,7 +90,7 @@ INLINE_TOOLS = [
 ]
 
 MAX_TOOL_ROUNDS = 8
-SAFE_FAILURE = "I can't complete a verified maritime briefing from the available data right now."
+SAFE_FAILURE = "I can't complete a verified maritime briefing from the available data right now. Screening only; not for navigation decisions."
 
 
 class AgentCoreInvocationError(RuntimeError):
