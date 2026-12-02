@@ -1,10 +1,10 @@
 # Architecture and Platform Decision
 
-## Status: AWS platform not yet verified
+## Selected target: Amazon Bedrock Agents (Managed Agents)
 
-The qualifying runtime must be either **Amazon Bedrock Managed Agents** or the **Amazon Bedrock AgentCore managed harness**. A direct model API call or custom chat-completions loop is not an acceptable replacement.
+The repository now includes an OpenAPI action-group schema and AWS Lambda executor for **Amazon Bedrock Agents**. This is the selected qualifying managed-agent platform; a direct model API call or custom chat-completions loop is not an acceptable replacement.
 
-No platform choice is claimed yet. The AWS account has not been authenticated and no regional service, model, IAM, Guardrail, or provisioning permissions have been verified. Do not invent an agent ID, alias, model ID, or successful deployment.
+**AWS provisioning is still unverified.** The AWS account has not been authenticated for this project and no regional service, model access, IAM role, Guardrail, agent, alias, or deployment has been created. Do not invent an agent ID, alias, model ID, or successful deployment.
 
 ## Decision gate
 
@@ -19,23 +19,37 @@ Before implementation of the live managed-agent adapter:
 ## Logical architecture
 
 ```text
-React + Vite UI
+React + Vite UI (later phase)
       |
       v
-FastAPI backend (server-side AWS credentials only)
+Amazon Bedrock Agent (managed orchestration + Guardrail) [AWS provisioning pending]
       |
-      +--> Input scope validation
-      +--> Approved tool router (exact four tools)
+      v
+OpenAPI Action Group
+      |
+      v
+AWS Lambda executor: app.agent.lambda_handler
+      |
+      +--> Exact four-path allowlist
+      +--> Shared backend tool router
       +--> Open-Meteo Marine API
       +--> Open-Meteo Forecast API
       +--> Deterministic hazard engine
-      +--> Staleness + attribution validation
-      +--> Bedrock Managed Agent / AgentCore adapter [platform gate]
-      +--> Deterministic final-output validator
+      +--> Source / timestamp / freshness checks
       |
       v
-Sourced, timestamped briefing + visible uncertainty
+Sourced tool result returned to Bedrock Agent
+      |
+      v
+Sourced briefing + visible uncertainty (final-output validation integration pending)
 ```
+
+## Managed-agent integration files
+
+- OpenAPI action group: `backend/app/agent/openapi.yaml`
+- Lambda executor: `backend/app/agent/lambda_handler.py`
+- Lambda package instructions: `docs/DEPLOYMENT.md`
+- AWS action-group event/response contract follows the official Bedrock Agents Lambda executor format. The function rejects unknown paths and methods before invoking the tool router.
 
 ## Tool contracts
 
