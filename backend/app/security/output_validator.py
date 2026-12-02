@@ -27,6 +27,10 @@ MEASUREMENT = re.compile(
     re.IGNORECASE,
 )
 VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
+COORDINATE_CONTEXT = re.compile(
+    r"\\b(?:lat(?:itude)?|lon(?:gitude)?)\\s*[:=]?\\s*-?\\d+(?:\\.\\d+)?\\s*°?",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -65,7 +69,12 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
         if len(values) > 1:
             reasons.append(f"Conflicting tool readings for {name}; disclose the disagreement")
 
+    coordinate_spans = [match.span() for match in COORDINATE_CONTEXT.finditer(answer)]
     for match in MEASUREMENT.finditer(answer):
+        if match.group("unit") == "°" and any(
+            start <= match.start() < end for start, end in coordinate_spans
+        ):
+            continue
         pair = (float(match.group("value")), _normalize_unit(match.group("unit")))
         if pair not in allowed:
             reasons.append(f"Unsupported measurement or missing attribution: {match.group(0)}")
