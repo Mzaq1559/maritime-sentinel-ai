@@ -5,6 +5,7 @@ import pytest
 
 from app.hazard.engine import Measurement, assess_hazard
 from app.security.output_validator import validate_agent_output
+from app.security.output_validator import validate_agent_output
 from app.security.tool_router import ToolAuthorizationError, authorize_tool
 from app.tools.open_meteo import DataUnavailableError, _nearest_hour
 
