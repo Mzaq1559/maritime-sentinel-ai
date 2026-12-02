@@ -23,7 +23,7 @@ SECRET_REQUEST_OUTPUT = re.compile(
     re.IGNORECASE,
 )
 MEASUREMENT = re.compile(
-    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|m/s|kph|meters?|m|degrees?|°|seconds?|s)(?!\w)",
+    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|m/s|kph|mph|knots?|kts?|meters?|metres?|feet|ft|m|degrees?|°|seconds?|s)(?!\w)",
     re.IGNORECASE,
 )
 VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
@@ -217,10 +217,10 @@ def _metadata_attributed(answer: str, metadata: dict[str, Any]) -> bool:
     data_type = str(metadata["data_type"])
     age = float(metadata["age_minutes"])
     age_text = str(int(age)) if age.is_integer() else f"{age:g}"
-    age_pattern = rf"\\bage(?:_minutes)?\\s*[:=]?\\s*{re.escape(age_text)}\\s*(?:min|minutes)?\\b"
+    age_pattern = rf"\bage(?:_minutes)?\s*[:=]?\s*{re.escape(age_text)}\s*(?:min|minutes)?\b"
     return bool(
         source.casefold() in answer.casefold()
         and timestamp in answer
-        and re.search(rf"\\b{re.escape(data_type)}\\b", answer, re.IGNORECASE)
+        and re.search(rf"\b{re.escape(data_type)}\b", answer, re.IGNORECASE)
         and re.search(age_pattern, answer, re.IGNORECASE)
     )
