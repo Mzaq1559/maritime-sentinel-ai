@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<9.0", "pytest-cov>=5.0,<7.0", "pytest-asyncio>=0.24,<2.0", "ruff>=0.7,<1.0"]
+agentcore = ["boto3>=1.44,<2.0"]
 
 [tool.setuptools.packages.find]
 where = ["backend"]
