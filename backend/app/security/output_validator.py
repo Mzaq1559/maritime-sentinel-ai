@@ -151,6 +151,8 @@ def _normalize_unit(unit: str) -> str:
     value = unit.strip().lower()
     if value in {"meter", "meters"}:
         return "m"
+    if value in {"second", "seconds"}:
+        return "s"
     if value == "kph":
         return "km/h"
     if value in {"degree", "degrees"}:
