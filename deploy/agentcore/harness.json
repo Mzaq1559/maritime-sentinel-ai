@@ -2,7 +2,7 @@
   "name": "MaritimeSentinel",
   "model": {
     "provider": "bedrock",
-    "modelId": "global.anthropic.claude-sonnet-5-5"
+    "modelId": "global.anthropic.claude-sonnet-4-6"
   },
   "tools": [
     {
