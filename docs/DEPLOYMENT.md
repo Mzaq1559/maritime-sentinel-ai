@@ -1,73 +1,109 @@
-# Deployment Guide
+# Deployment Guide — AgentCore Managed Harness
 
 ## Current status
 
-The repository now includes a Lambda action-group executor and an OpenAPI schema for Amazon Bedrock Agents. **No AWS resources have been created or verified.** The action group, Lambda function, managed agent, Guardrail, IAM roles, and deployment remain pending AWS account access and explicit provisioning.
+The repository contains an Amazon Bedrock AgentCore managed-harness configuration template, a Boto3 harness client, four inline-function schemas, strict tool routing, and deterministic final-output validation. **No AWS resources have been created or verified.** The harness, model access, Guardrail, execution role, and deployment remain pending.
 
 ## Selected qualifying platform
 
-The implementation targets **Amazon Bedrock Agents (Managed Agents)** using an OpenAPI action group backed by AWS Lambda. This is a managed Bedrock agent with a Lambda tool executor—not a homemade model loop.
+The project targets the **Amazon Bedrock AgentCore managed harness**, which AWS documents as generally available. The older Amazon Bedrock Agents service is now labelled Agents Classic and is no longer open to new customers; this project does not use its legacy Lambda action-group API.
 
 Official AWS references:
-- [Configure Lambda functions for Bedrock Agents](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-lambda.html)
-- [Add an action group to a Bedrock Agent](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-action-add.html)
+- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html
+- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html
+- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-get-started.html
+- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html
 
-## Action group contract
+## Why inline functions
 
-- OpenAPI schema: `backend/app/agent/openapi.yaml`
-- Lambda handler: `app.agent.lambda_handler.lambda_handler`
-- Four POST operations only: `/get_marine_conditions`, `/get_wind_conditions`, `/assess_hazard`, and `/compare_locations`.
-- The Lambda adapter checks exact path/method allowlisting, parses only declared properties, and invokes the same backend tool router used by the local API.
-- Unknown paths and methods are rejected before any external data call.
-- The adapter returns the Bedrock Agents Lambda response envelope and never returns exception text or stack traces.
+AgentCore inline functions pause the managed harness and hand tool calls back to the application. This backend executes those calls through the exact same dispatch_tool allowlist and returns structured tool results to the harness.
 
-## Package the Lambda executor
+The harness exposes only these four inline functions:
+1. get_marine_conditions(lat, lon)
+2. get_wind_conditions(lat, lon)
+3. assess_hazard(lat, lon)
+4. compare_locations(points[]) — maximum five coordinates.
 
-Use Python 3.11, matching the Lambda runtime. From the repository root:
+The configuration explicitly selects only the four @tool_name selectors. Do not add shell, read/write/edit, browser, code interpreter, Gateway, web search, or arbitrary MCP tools. Do not grant callers bedrock-agentcore:InvokeAgentRuntimeCommand; the caller only needs the specific bedrock-agentcore:InvokeHarness permission.
 
-```bash
-rm -rf build/lambda
-mkdir -p build/lambda
-cp -R backend/app build/lambda/app
-mkdir -p build/lambda/config
-cp config/thresholds.yaml build/lambda/config/thresholds.yaml
-python -m pip install -r deploy/lambda/requirements.txt -t build/lambda
-(cd build/lambda && zip -qr ../maritime-sentinel-bedrock-tools.zip .)
-```
+## Harness configuration template
 
-Upload `build/maritime-sentinel-bedrock-tools.zip` to a Lambda function and set the handler to:
+- Template: deploy/agentcore/harness.yaml
+- Client and tool handoff: backend/app/agent/agentcore_client.py
+- Local API endpoint: POST /agent/chat
+- Runtime ARN environment variable: AGENTCORE_HARNESS_ARN
+- Optional Boto3 dependency: pip install -e ".[agentcore]"
 
-```text
-app.agent.lambda_handler.lambda_handler
-```
+The template sets bounded limits (8 iterations, 2,048 output tokens, 90 seconds) and disables harness memory for the MVP. It uses global.anthropic.claude-sonnet-5-5 as a starting model ID; confirm availability and access in the chosen Region before deployment. Replace it if necessary.
 
-Configure a timeout appropriate for two upstream API requests (start with 30 seconds) and sufficient memory. The function needs outbound HTTPS access to the two fixed Open-Meteo endpoints. It does not need AWS secrets or permission to read secrets. Keep only the minimum CloudWatch Logs permissions required for runtime logging.
+## Create and deploy the managed harness
 
-## Provisioning sequence
+Prerequisites:
+- Node.js 20.12+ and npm for the AgentCore CLI.
+- AWS CLI configured with the intended account and Region.
+- IAM permissions to create/deploy AgentCore resources and pass the intended execution role.
+- Confirm model availability and pricing before deployment.
 
-1. Sign in to the intended AWS account and choose a region.
-2. Verify Amazon Bedrock Agents availability and foundation-model access in that region.
-3. Create the Lambda function using the package instructions above.
-4. Add a resource-based Lambda permission allowing the Bedrock service to invoke this specific function. Scope the source account/agent as narrowly as the AWS console/API supports; do not use a broad wildcard source.
-5. Create an Amazon Bedrock Agent with a suitable supported foundation model.
-6. Add an action group using `backend/app/agent/openapi.yaml` and the Lambda function ARN.
-7. Attach a Bedrock Guardrail configured for prompt-attack filtering, sensitive-information filtering, and the project's denied scope.
-8. Configure the agent instructions from `docs/AGENT_RULES.md`, prepare the agent, create an alias, and record the actual agent/alias IDs.
-9. Invoke the managed agent with safe test prompts and confirm the four tools work.
-10. Run the adversarial suite and record actual results. Capture a genuine screenshot of the deployed managed agent.
+From a working directory beside this repository:
 
-## Pre-deployment gates
+    npm install -g @aws/agentcore
 
-- Verify the selected region, model ID, model access, Bedrock Agent quotas, Lambda runtime, and pricing.
-- Use a least-privilege agent execution role and Lambda resource policy.
-- Do not grant Secrets Manager access, vessel-control permissions, route-changing permissions, or arbitrary network/tool access.
-- Configure frontend CORS to the exact production origin only.
-- Never place AWS credentials in the frontend or Git repository.
+    agentcore create --name MaritimeSentinel --template empty
+    cd MaritimeSentinel
 
-## Cost
+    agentcore add harness \
+      --name maritime_sentinel \
+      --model '{"provider":"bedrock","modelId":"global.anthropic.claude-sonnet-5-5"}' \
+      --memory '{"mode":"disabled"}'
 
-No cost estimate is asserted. Charges may include model inference, Lambda execution, logging, networking, and related services. Check current AWS pricing before provisioning, set budget alerts, and delete resources after testing if they are no longer needed.
+    # Replace this path with the actual location of the cloned repository.
+    cp /path/to/maritime-sentinel-ai/deploy/agentcore/harness.yaml \
+      app/maritime_sentinel/harness.yaml
+
+    agentcore build
+    agentcore deploy
+    agentcore status --json
+
+Record the real harness ARN shown by agentcore status. Do not invent or commit the ARN.
+
+## Configure the backend
+
+Install the application and optional AgentCore SDK dependency:
+
+    python -m pip install -e ".[dev,agentcore]"
+    export AGENTCORE_HARNESS_ARN="arn:aws:bedrock-agentcore:<region>:<account-id>:harness/<actual-harness-id>"
+    export AWS_REGION="<your-region>"
+    uvicorn app.api.main:app --app-dir backend --reload
+
+The FastAPI endpoint POST /agent/chat invokes bedrock-agentcore:InvokeHarness, processes inline tool handoffs, executes the approved backend handlers, and validates the final response against collected tool results. The endpoint is not usable until a real harness ARN and AWS credentials are configured.
+
+Example request:
+
+    {
+      "prompt": "Give me a marine conditions briefing for latitude 24.9 and longitude 67.1.",
+      "session_id": "a-session-id-with-at-least-33-characters"
+    }
+
+Use a stable session ID to continue a conversation. The backend generates a UUID when none is supplied.
+
+## Security and Guardrails
+
+- Configure an Amazon Bedrock Guardrail for prompt-attack filtering, sensitive-information filtering, and the project's denied scope.
+- For Bedrock model calls using converse_stream, AgentCore supports passing Guardrail configuration through model.bedrockModelConfig.additionalParams.guardrailConfig. Add the actual Guardrail identifier/version only after creating and verifying it.
+- Grant the harness execution role only the model invocation and logging permissions it requires. Add bedrock:ApplyGuardrail only for the specific Guardrail ARN if used.
+- Grant the FastAPI caller identity only bedrock-agentcore:InvokeHarness on the exact harness ARN. Do not grant bedrock-agentcore:InvokeAgentRuntimeCommand.
+- Do not grant arbitrary tool access, shell execution, secret-reading permissions, vessel-control permissions, or route-changing permissions.
+- AWS credentials remain in the AWS credential chain / IAM role. Never place access keys in Git or the frontend.
+
+## Cost controls
+
+The harness itself has no separate charge, but underlying AgentCore Runtime, model inference, CloudWatch observability, and any enabled capabilities can incur charges. This MVP disables memory and does not configure Browser, Code Interpreter, Gateway, Web Search, or external MCP tools. Keep the iteration/token/time limits in place, check current pricing, and set budget alerts before deployment.
 
 ## Teardown
 
-Maintain an inventory of resources created. After testing, remove the agent alias and agent, action group, Lambda function, Lambda resource-based permission, dedicated IAM roles/policies, log groups, and any other resources created solely for this project. Do not delete shared or pre-existing resources.
+For a project created by the AgentCore CLI, remove project resources and deploy the empty specification:
+
+    agentcore remove all --yes
+    agentcore deploy
+
+Review the resulting status and AWS console to verify that the project resources are deleted. Do not remove shared or pre-existing resources.
