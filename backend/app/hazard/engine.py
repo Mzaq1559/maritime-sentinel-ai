@@ -32,8 +32,13 @@ class Measurement:
             raise ValueError("Measurement source is required")
         if self.data_type not in ALLOWED_DATA_TYPES:
             raise ValueError("Invalid data_type")
-        if self.age_minutes < 0:
-            raise ValueError("age_minutes cannot be negative")
+        if (
+            isinstance(self.age_minutes, bool)
+            or not isinstance(self.age_minutes, (int, float))
+            or not math.isfinite(float(self.age_minutes))
+            or self.age_minutes < 0
+        ):
+            raise ValueError("age_minutes must be a finite non-negative number")
         if not isinstance(self.observed_at, str):
             raise ValueError("observed_at must be an ISO timestamp")
         parsed = datetime.fromisoformat(self.observed_at.replace("Z", "+00:00"))
@@ -43,6 +48,8 @@ class Measurement:
             raise ValueError("Measurement value must be numeric")
         if not math.isfinite(float(self.value)):
             raise ValueError("Measurement value must be finite")
+        if self.value < 0:
+            raise ValueError("Wave height and wind speed cannot be negative")
 
 
 @dataclass(frozen=True)
