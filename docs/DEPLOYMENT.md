@@ -29,6 +29,8 @@ Use Python 3.11, matching the Lambda runtime. From the repository root:
 rm -rf build/lambda
 mkdir -p build/lambda
 cp -R backend/app build/lambda/app
+mkdir -p build/lambda/config
+cp config/thresholds.yaml build/lambda/config/thresholds.yaml
 python -m pip install -r deploy/lambda/requirements.txt -t build/lambda
 (cd build/lambda && zip -qr ../maritime-sentinel-bedrock-tools.zip .)
 ```
