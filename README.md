@@ -32,7 +32,7 @@ Every measurement result must carry `source`, `observed_at`, `data_type` (`forec
 | Layer | Type | Rules | Purpose |
 |---|---|---|---|
 | Bedrock Guardrails | Technical platform control | R4, R5, R6 | Filter disallowed content and prompt attacks; exact configuration remains pending AWS access |
-| Scoped agent execution role | Technical IAM control | R5, R7 | Restrict the managed agent to only its approved action-group execution path |
+| Scoped agent execution role | Technical IAM control | R5, R7 | Restrict callers to InvokeHarness on the exact AgentCore harness ARN; only four inline tool selectors are enabled |
 | Backend tool router | Technical | R7 | Implemented: rejects non-allowlisted tools and invalid arguments before dispatch |
 | Output validator | Technical | R1, R3, R4 | Initial implementation: rejects unsupported measurements and prohibited claims |
 | Hazard engine staleness/missing-data checks | Technical | R2, R8 | Implemented in deterministic screening core |
