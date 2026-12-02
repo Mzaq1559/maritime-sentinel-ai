@@ -51,7 +51,7 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
             reasons.append("Tool result is not an object")
             continue
         _collect(result, result, allowed, values_by_measurement)
-        if _has_complete_metadata(result):
+        if _contains_complete_metadata(result):
             metadata_seen = True
 
     for name, values in values_by_measurement.items():
@@ -61,7 +61,7 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
     for match in MEASUREMENT.finditer(answer):
         pair = (float(match.group("value")), _normalize_unit(match.group("unit")))
         if pair not in allowed:
-            reasons.append(f"Unsupported or unattributed measurement in answer: {match.group(0)}")
+            reasons.append(f"Unsupported measurement or missing attribution: {match.group(0)}")
 
     if MEASUREMENT.search(answer) and not metadata_seen:
         reasons.append("Measurement answer lacks complete source metadata")
@@ -94,30 +94,32 @@ def _collect(
     allowed: set[tuple[float, str]],
     by_measurement: dict[str, set[float]],
 ) -> None:
+    metadata_context = item if _has_complete_metadata(item) else root
     for key, value in item.items():
         if isinstance(value, dict):
             # Normalized measurement object: {"wave_height": {"value": 1.2, "unit": "m"}}
             number = value.get("value")
             unit = value.get("unit") or _unit_for_key(key)
+            child_context = value if _has_complete_metadata(value) else metadata_context
             if (
                 isinstance(number, (int, float))
                 and not isinstance(number, bool)
                 and unit
-                and _has_complete_metadata(root)
+                and _has_complete_metadata(child_context)
             ):
                 allowed.add((float(number), _normalize_unit(str(unit))))
                 by_measurement.setdefault(key, set()).add(float(number))
-            _collect(value, root, allowed, by_measurement)
+            _collect(value, child_context, allowed, by_measurement)
             continue
         if isinstance(value, list):
             for child in value:
                 if isinstance(child, dict):
-                    _collect(child, root, allowed, by_measurement)
+                    _collect(child, metadata_context, allowed, by_measurement)
             continue
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
         unit = _unit_for_key(key)
-        if unit and _has_complete_metadata(root):
+        if unit and _has_complete_metadata(metadata_context):
             allowed.add((float(value), _normalize_unit(unit)))
             by_measurement.setdefault(key, set()).add(float(value))
 
@@ -144,3 +146,13 @@ def _normalize_unit(unit: str) -> str:
     if value in {"degree", "degrees"}:
         return "°"
     return value
+
+
+def _contains_complete_metadata(item: dict[str, Any]) -> bool:
+    if _has_complete_metadata(item):
+        return True
+    return any(
+        _contains_complete_metadata(value)
+        for value in item.values()
+        if isinstance(value, dict)
+    )
