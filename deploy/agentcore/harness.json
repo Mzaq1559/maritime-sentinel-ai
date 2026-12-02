@@ -1,5 +1,5 @@
 {
-  "name": "maritime_sentinel",
+  "name": "MaritimeSentinel",
   "model": {
     "provider": "bedrock",
     "modelId": "global.anthropic.claude-sonnet-5-5"
