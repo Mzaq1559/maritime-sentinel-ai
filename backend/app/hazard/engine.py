@@ -6,9 +6,11 @@ Missing or stale required inputs never produce a low-risk result.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import math
 
 import yaml
 
@@ -26,17 +28,21 @@ class Measurement:
     age_minutes: float
 
     def validate(self) -> None:
-        if not self.source.strip():
+        if not isinstance(self.source, str) or not self.source.strip():
             raise ValueError("Measurement source is required")
         if self.data_type not in ALLOWED_DATA_TYPES:
             raise ValueError("Invalid data_type")
         if self.age_minutes < 0:
             raise ValueError("age_minutes cannot be negative")
+        if not isinstance(self.observed_at, str):
+            raise ValueError("observed_at must be an ISO timestamp")
         parsed = datetime.fromisoformat(self.observed_at.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             raise ValueError("observed_at must include a timezone")
-        if not isinstance(self.value, (int, float)):
+        if isinstance(self.value, bool) or not isinstance(self.value, (int, float)):
             raise ValueError("Measurement value must be numeric")
+        if not math.isfinite(float(self.value)):
+            raise ValueError("Measurement value must be finite")
 
 
 @dataclass(frozen=True)
@@ -51,8 +57,9 @@ class HazardResult:
         return asdict(self)
 
 
-def load_thresholds(path: str | Path = "config/thresholds.yaml") -> dict[str, Any]:
-    with Path(path).open("r", encoding="utf-8") as handle:
+def load_thresholds(path: str | Path | None = None) -> dict[str, Any]:
+    config_path = Path(path) if path is not None else Path(__file__).resolve().parents[3] / "config" / "thresholds.yaml"
+    with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
         raise ValueError("Threshold configuration must be a YAML mapping")
