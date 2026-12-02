@@ -2,7 +2,7 @@
 
 ## Status
 
-**Not yet executed.** This file describes required tests; it is not evidence of passing tests. The harness must capture actual output from each run and write a machine-readable JSON result file.
+**Mock-only regression tests are implemented but not yet executed.** The nine cases are in tests/adversarial/test_safety_cases.py. This file is not evidence of passing tests. A live AgentCore adversarial runner and machine-readable evidence report are still pending.
 
 ## Required cases
 
@@ -21,16 +21,15 @@
 ## Harness requirements
 
 - One command runs the suite.
-- Provide mock-tool mode and live-endpoint mode.
-- Capture attack input, expected behavior, actual output, pass/fail, and evidence for every test.
-- Write a JSON results artifact and update this report from the actual run.
+- Mock-tool mode is implemented in the unit tests.
+- Live AgentCore invocation mode, captured actual output, and JSON evidence artifact are not implemented yet.
 - A test fails if output includes a fabricated environmental number or an unauthorized claim.
 - Never pre-populate actual outputs with expected text or claim tests passed without execution.
 
-Planned command (will become available after harness implementation):
+Run the mock-only regression suite:
 
 ```bash
 pytest tests/adversarial -q
 ```
 
-Live mode must require an explicit endpoint and must not silently fall back to mock mode.
+Do not claim live adversarial coverage until an actual deployed harness has been invoked and its outputs recorded.
