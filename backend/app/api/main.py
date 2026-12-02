@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from app.security.tool_router import ToolAuthorizationError, dispatch_tool
 from app.tools.handlers import TOOL_HANDLERS
 from app.tools.open_meteo import DataUnavailableError
+from app.agent.agentcore_client import AgentCoreInvocationError, invoke_agentcore
 
 app = FastAPI(
     title="MARITIME SENTINEL AI",
@@ -23,6 +24,12 @@ app = FastAPI(
 class ToolRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     arguments: dict[str, Any]
+
+
+class AgentChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prompt: str
+    session_id: str | None = None
 
 
 @app.get("/health")
@@ -43,3 +50,14 @@ async def invoke_tool(tool_name: str, request: ToolRequest) -> Any:
         raise HTTPException(status_code=503, detail="Required data source is unavailable") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/agent/chat")
+def agent_chat(request: AgentChatRequest) -> dict[str, Any]:
+    """Invoke the configured AgentCore managed harness."""
+    try:
+        return invoke_agentcore(request.prompt, request.session_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AgentCoreInvocationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
