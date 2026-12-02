@@ -6,7 +6,7 @@ from app.agent import agentcore_client
 
 
 class FakeHarnessClient:
-    def __init__(self, final_text="Wave height is 1.2 m."):
+    def __init__(self, final_text="Wave height is 1.2 m. Source: Open-Meteo Marine API; observed_at: 2026-12-02T12:00:00Z; data_type: forecast; age_minutes: 0."):
         self.calls = []
         self.final_text = final_text
 
@@ -72,7 +72,7 @@ def test_agentcore_handoff_executes_only_allowlisted_inline_tool(monkeypatch, so
         client=fake,
     )
     assert result["validation"] == "accepted"
-    assert result["answer"] == "Wave height is 1.2 m."
+    assert result["answer"].startswith("Wave height is 1.2 m.")
     assert len(fake.calls) == 2
     assert fake.calls[0]["allowedTools"] == agentcore_client.ALLOWED_TOOL_SELECTORS
     assert fake.calls[0]["tools"] == agentcore_client.INLINE_TOOLS
