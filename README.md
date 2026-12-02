@@ -73,10 +73,11 @@ Install dependencies and start the restricted API:
 
 ```bash
 python -m pip install -e ".[dev,agentcore]"
+export APP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 uvicorn app.api.main:app --app-dir backend --reload
 ```
 
-The API exposes `/health`, `POST /tools/{tool_name}`, and `POST /agent/chat`. The AgentCore endpoint requires a deployed harness ARN in `AGENTCORE_HARNESS_ARN` and AWS credentials from the standard credential chain. The four allowlisted tools are enforced before data-source calls.
+The API exposes `/health`, `POST /tools/{tool_name}`, and `POST /agent/chat`. The two POST routes require an `X-API-Key` header matching the server-side `APP_API_TOKEN`; they fail closed if no token is configured. The AgentCore endpoint also requires a deployed harness ARN in `AGENTCORE_HARNESS_ARN` and AWS credentials from the standard credential chain. Never put the API token in browser JavaScript; a future frontend needs a server-side proxy or proper user authentication.
 
 ## Test status
 
