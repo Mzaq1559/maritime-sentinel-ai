@@ -171,13 +171,16 @@ def test_agentcore_exposes_exactly_four_inline_tools():
 
 
 def test_deployed_harness_template_matches_runtime_inline_tool_allowlist():
-    import json
     from pathlib import Path
 
-    config_path = Path(__file__).resolve().parents[2] / "deploy" / "agentcore" / "harness.json"
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    import yaml
+
+    config_path = Path(__file__).resolve().parents[2] / "deploy" / "agentcore" / "harness.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     configured_names = {tool["name"] for tool in config["tools"]}
     runtime_names = {tool["name"] for tool in agentcore_client.INLINE_TOOLS}
     assert configured_names == runtime_names
     assert len(configured_names) == 4
+    assert set(config["allowedTools"]) == set(agentcore_client.ALLOWED_TOOL_SELECTORS)
     assert config["memory"]["mode"] == "disabled"
+    assert config["maxIterations"] == agentcore_client.MAX_TOOL_ROUNDS
