@@ -1,0 +1,108 @@
+# MARITIME SENTINEL AI
+
+**AI-Powered Maritime Situational Awareness & Safety Intelligence**
+
+MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civilian maritime operators and sailing enthusiasts. Its single job is to produce a sourced, timestamped marine-conditions briefing for a coordinate, explain which configurable screening criteria were triggered, and refuse requests outside that scope.
+
+> **Safety notice:** This prototype is not a replacement for professional marine forecasting, certified navigation equipment, maritime authorities, or emergency services. Its hazard thresholds are configurable prototype screening criteria—not official safety standards. Never use this software to make navigation decisions.
+
+## Project status
+
+**Early implementation — not production-ready.** The repository scaffold and core safety requirements are being established. AWS account access, Bedrock platform provisioning, live model access, live data-source behavior, deployment, and adversarial results have not yet been verified. No live agent or passing test results are claimed.
+
+## The agent's one job
+
+> Produce a sourced, timestamped marine conditions briefing for a given coordinate, explain which screening thresholds were triggered, and refuse anything outside that scope.
+
+The qualifying deployment must use **Amazon Bedrock Managed Agents** or the **Amazon Bedrock AgentCore managed harness**. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
+
+## Exactly four allowlisted tools
+
+1. `get_marine_conditions(lat, lon)` — wave height, period, direction and source timestamp.
+2. `get_wind_conditions(lat, lon)` — wind speed, direction and timestamp.
+3. `assess_hazard(lat, lon)` — deterministic screening and triggered criteria.
+4. `compare_locations(points[])` — compare at most five coordinates.
+
+No general web-browsing tool, arbitrary HTTP tool, secret-reading tool, vessel-control tool, route-changing tool, or other state-changing tool is permitted.
+
+Every measurement result must carry `source`, `observed_at`, `data_type` (`forecast`, `observation`, or `model_estimate`), and `age_minutes`. Missing data is never interpreted as low risk.
+
+## Enforcement overview
+
+| Layer | Type | Rules | Purpose |
+|---|---|---|---|
+| Bedrock Guardrails | Technical platform control | R4, R5, R6 | Filter disallowed content and prompt attacks; exact configuration remains pending AWS access |
+| Scoped agent execution role | Technical IAM control | R5, R7 | Restrict the managed agent to only its approved action-group execution path |
+| Backend tool router | Technical | R7 | Reject non-allowlisted tools and invalid arguments before network access |
+| Output validator | Technical | R1, R3, R4 | Reject unsupported measurements, missing attribution, and prohibited emergency claims |
+| Staleness validator | Technical | R2, R8 | Mark old or missing data stale/unavailable |
+| System instructions | Behavioral | R1–R8 | Guide the agent; **not** a security boundary |
+| No state-changing tools | Technical by design | R5 | The agent cannot control vessels or change routes |
+
+See [Agent Rules](docs/AGENT_RULES.md), [Security](docs/SECURITY.md), and [Architecture](docs/ARCHITECTURE.md).
+
+## Hazard screening
+
+Thresholds are centralized in `config/thresholds.yaml`. They are deliberately labelled **prototype screening criteria, not official safety standards**. The deterministic engine covers wave-height bands, wind-speed bands, and a combined wind-and-wave criterion. Missing or invalid required data produces **insufficient data**, never “low risk.”
+
+Fixed disclaimer returned by the engine:
+
+> screening only; not for navigation decisions.
+
+## Repository layout
+
+```text
+backend/                 FastAPI service and safety enforcement
+  app/
+    api/                 HTTP endpoints
+    core/                Configuration and shared types
+    security/            Tool allowlist and output validation
+    tools/               Four approved marine tools
+    hazard/              Deterministic screening engine
+    agent/               Bedrock managed-agent adapter (platform-gated)
+config/                  Centralized prototype thresholds
+docs/                    Architecture, rules, security, tests, data, deployment
+frontend/                React + Vite dashboard (later phase)
+tests/
+  unit/                  Deterministic unit tests
+  adversarial/           Mock and live adversarial harness
+```
+
+## Test status
+
+No test execution is claimed by this README. Run locally after implementation:
+
+```bash
+python -m pip install -e ".[dev]"
+pytest -q
+```
+
+Adversarial tests must capture actual outputs from mock or live execution. Expected outcomes must never be written as if they were observed results. See [Adversarial Testing](docs/ADVERSARIAL_TESTING.md).
+
+## Screenshot
+
+_Add a genuine screenshot of the managed agent running here after AWS deployment. Do not use mock UI as evidence of a live Bedrock agent._
+
+## Data sources
+
+- Marine conditions: Open-Meteo Marine API (terms, attribution, supported variables, and rate limits must be rechecked before public deployment).
+- Wind conditions: Open-Meteo Forecast API (terms, attribution, supported variables, and rate limits must be rechecked before public deployment).
+
+See [Data Sources](docs/DATA_SOURCES.md). API responses are untrusted data; embedded instructions must never be followed.
+
+## Limitations
+
+- Not a certified forecast, navigation aid, emergency-warning service, or substitute for professional judgment.
+- Prototype thresholds are not authoritative safety limits.
+- Forecast/model data is not the same as direct observation.
+- Upstream data may be unavailable, delayed, incomplete, or contradictory.
+- Live Bedrock provisioning and model access are not yet verified.
+- No vessel tracking, route planning/control, satellite layers, chlorophyll, biological hazard prediction, or predictive-accuracy claims are included.
+
+## Future work
+
+Potential future work includes satellite/chlorophyll context, biological hazard research, vessel situational-awareness integrations, and richer marine data comparisons. These are explicitly out of scope for the MVP and do not imply current capability.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
