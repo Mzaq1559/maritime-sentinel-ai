@@ -186,21 +186,18 @@ def _execute_inline_tool(call: dict[str, Any]) -> tuple[dict[str, Any], dict[str
         safe_result = json.loads(json.dumps(result, ensure_ascii=False, allow_nan=False))
         return {
             "toolUseId": tool_use_id,
-            "type": tool_type,
             "status": "success",
             "content": [{"json": safe_result}],
         }, safe_result
     except (ToolAuthorizationError, TypeError, ValueError):
         return {
             "toolUseId": tool_use_id,
-            "type": tool_type,
             "status": "error",
             "content": [{"text": "Tool invocation rejected because its arguments were invalid or unauthorized."}],
         }, None
     except Exception:
         return {
             "toolUseId": tool_use_id,
-            "type": tool_type,
             "status": "error",
             "content": [{"text": "The requested data operation failed or is unavailable."}],
         }, None
@@ -274,16 +271,38 @@ def invoke_agentcore(
                 "validation": "incomplete",
             }
 
-        tool_results = []
+        assistant_tool_uses = []
+        user_tool_results = []
         for call in calls:
+            tool_use_id = call.get("toolUseId")
+            tool_name = call.get("name")
+            if not isinstance(tool_use_id, str) or not tool_use_id or not isinstance(tool_name, str):
+                return {
+                    "answer": SAFE_FAILURE,
+                    "session_id": session,
+                    "validation": "invalid_tool_handoff",
+                }
+            tool_input = call.get("input")
+            if not isinstance(tool_input, dict):
+                tool_input = {}
+            assistant_tool_uses.append({
+                "toolUse": {
+                    "toolUseId": tool_use_id,
+                    "name": tool_name,
+                    "input": tool_input,
+                }
+            })
             tool_result, structured_result = _execute_inline_tool(call)
-            tool_results.append({"toolResult": tool_result})
+            user_tool_results.append({"toolResult": tool_result})
             if structured_result is not None:
                 collected_tool_results.append(structured_result)
 
-        # AgentCore retains the assistant toolUse and pending handoff in the
-        # session. The next request supplies only the matching toolResult blocks.
-        messages = [{"role": "user", "content": tool_results}]
+        # AgentCore requires the assistant toolUse and matching user toolResult
+        # in the same follow-up invocation; it does not persist a partial handoff.
+        messages = [
+            {"role": "assistant", "content": assistant_tool_uses},
+            {"role": "user", "content": user_tool_results},
+        ]
 
     return {
         "answer": SAFE_FAILURE,
