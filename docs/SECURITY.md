@@ -11,7 +11,7 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 | Control | Type | Rules | Implementation status |
 |---|---|---|---|
 | Fail-closed API token on tool and agent POST routes | TECHNICAL API control | R5, R7 | Implemented using APP_API_TOKEN and constant-time X-API-Key comparison; never expose the shared token in browser code |
-| AgentCore harness with only four named inline functions and explicit allowedTools selectors | TECHNICAL managed platform control | R5, R6, R7 | Configured in deploy/agentcore/harness.yaml; AWS harness provisioning pending |
+| AgentCore harness with only four named inline functions and explicit allowedTools selectors | TECHNICAL managed platform control | R5, R6, R7 | Configured in deploy/agentcore/harness.json; AWS harness provisioning pending |
 | Amazon Bedrock Guardrail: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R6 | Pending Guardrail creation and attachment to the harness model configuration |
 | Scoped AgentCore harness execution role and caller permission | TECHNICAL IAM control | R5, R7 | Pending AWS provisioning; caller should receive only bedrock-agentcore:InvokeHarness on the exact harness ARN and must not receive InvokeAgentRuntimeCommand |
 | Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; invoked for every AgentCore inline function; tests authored, not yet run |
