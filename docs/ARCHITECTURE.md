@@ -13,7 +13,7 @@ Before AWS provisioning and live invocation:
 1. Authenticate to the user's AWS account using an approved AWS sign-in method.
 2. Select a region and verify that the required managed-agent platform is available there.
 3. List foundation models in that region and verify access to a suitable model; record the exact returned model ID.
-4. Verify permissions to create the agent/harness, action group/tool integration, Guardrail, execution role, and runtime invocation.
+4. Verify permissions to create the AgentCore harness, configure four inline functions, attach a Guardrail, pass the execution role, and invoke the harness.
 5. If neither supported platform can be provisioned, stop the live-agent work and report the specific blocker. Do not substitute a homemade LLM loop.
 
 ## Logical architecture
@@ -64,7 +64,7 @@ No general browsing, arbitrary HTTP, secrets, or state-changing tool is allowed.
 
 ## Data contract
 
-Every measurement result must include `source`, `observed_at`, `data_type`, and `age_minutes`. Allowed `data_type` values are `forecast`, `observation`, and `model_estimate`. Cache age must be reflected in `age_minutes`.
+Every measurement result must include `source`, `observed_at`, `data_type`, and `age_minutes`. Allowed `data_type` values are `forecast`, `observation`, and `model_estimate`. `age_minutes` represents the age of the selected forecast valid-time point; it is not forecast lead time or model-run publication age.
 
 ## Trust boundaries
 
