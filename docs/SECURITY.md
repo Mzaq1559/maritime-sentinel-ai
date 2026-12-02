@@ -13,8 +13,9 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 | Bedrock Guardrails: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R5, R6 | Pending AWS platform/account access |
 | Scoped agent execution IAM role; no wildcard resources, Secrets Manager reads, or write permissions | TECHNICAL IAM control | R5, R7 | Pending exact platform/action-group design |
 | Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; execution tests authored, not yet run |
-| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4 | Initial implementation in `backend/app/security/output_validator.py`; tests authored, not yet run |
-| Staleness and missing-data validator | TECHNICAL | R2, R8 | Implemented in deterministic hazard engine; integration with live API data pending |
+| Fixed-endpoint marine/wind clients; no arbitrary URL input | TECHNICAL | R1, R3, R7 | Implemented in `backend/app/tools/open_meteo.py`; live API behavior not yet verified |
+| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4, R8 | Initial implementation in `backend/app/security/output_validator.py`; checks metadata, freshness, numeric support, prohibited claims, and conflicts; tests authored, not yet run |
+| Staleness and missing-data validator | TECHNICAL | R2, R8 | Implemented in deterministic hazard engine and checked in output guard; live integration pending |
 | No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint and router allowlist |
 | Agent instructions | BEHAVIORAL | R1–R8 | Not a security boundary |
 
