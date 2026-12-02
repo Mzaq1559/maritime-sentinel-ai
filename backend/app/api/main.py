@@ -38,14 +38,20 @@ async def dashboard() -> FileResponse:
 async def invoke_tool(tool_name: str, request: ToolRequest, _: Any = Depends(require_api_token)) -> Any:
     try:
         result = dispatch_tool(tool_name, request.arguments, TOOL_HANDLERS)
-        if hasattr(result, "__await__"): result = await result
+        if hasattr(result, "__await__"):
+            result = await result
         return result
-    except ToolAuthorizationError as exc: raise HTTPException(status_code=403, detail=str(exc)) from exc
-    except DataUnavailableError as exc: raise HTTPException(status_code=503, detail="Required data source is unavailable") from exc
-    except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ToolAuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except DataUnavailableError as exc:
+        raise HTTPException(status_code=503, detail="Required data source is unavailable") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 @app.post("/agent/chat")
 def agent_chat(request: AgentChatRequest, _: Any = Depends(require_api_token)) -> dict[str, Any]:
-    try: return invoke_agentcore(request.prompt, request.session_id)
+    try:
+        return invoke_agentcore(request.prompt, request.session_id)
     except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except AgentCoreInvocationError as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AgentCoreInvocationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 app.mount("/assets", StaticFiles(directory=ROOT / "frontend" / "assets"), name="assets")
