@@ -18,33 +18,49 @@ Before AWS provisioning and live invocation:
 
 ## Logical architecture
 
-```text
-React + Vite UI (later phase)
-      |
-      v
-FastAPI /agent/chat (server-side AWS identity)
-      |
-      v
-AgentCore managed harness (managed orchestration + Guardrail) [AWS provisioning pending]
-      |
-      +--> Exactly four inline functions handed back to backend
-      |       |
-      |       v
-      |   Exact tool router (authorize before network)
-      |       +--> Open-Meteo Marine API
-      |       +--> Open-Meteo Forecast API
-      |       +--> Deterministic hazard engine
-      |       +--> Source / timestamp / freshness checks
-      |       |
-      |       v
-      |   Structured tool results returned to harness
-      |
-      v
-Deterministic final-output validator
-      |
-      v
-Sourced briefing + visible uncertainty
+![MARITIME SENTINEL AI logical architecture](architecture.svg)
+
+The diagram is a logical view of the intended system. The AgentCore Harness is **not yet deployed**. The browser dashboard calls the authenticated FastAPI service. Direct condition panels call the same allowlisted backend tools; the chat path invokes the managed Harness with only four inline functions. Inline calls return to the backend, which validates the tool name and arguments before network dispatch. Results are checked for provenance, timestamp, data type, freshness, and contradictions before a briefing is returned.
+
+### Editable Mermaid diagram
+
+```mermaid
+flowchart TB
+    U["Browser dashboard<br/>Map · coordinates · conditions · chat"]
+    API["FastAPI application<br/>API token auth · request validation"]
+    HC["Amazon Bedrock AgentCore Harness<br/>Managed model orchestration<br/>(deployment pending)"]
+    TOOLS["Exactly four inline functions<br/>marine · wind · hazard assessment · location comparison"]
+    ROUTER["Backend allowlist router<br/>authorize before dispatch"]
+    MARINE["Open-Meteo Marine API"]
+    WIND["Open-Meteo Forecast API"]
+    HAZARD["Deterministic hazard engine<br/>prototype thresholds"]
+    VALID["Output validator<br/>source · timestamp · data type · freshness · conflicts"]
+    OUT["Sourced briefing<br/>uncertainty · triggered criteria · safety disclaimer"]
+
+    U --> API
+    API --> HC
+    HC --> TOOLS
+    TOOLS --> ROUTER
+    ROUTER --> MARINE
+    ROUTER --> WIND
+    ROUTER --> HAZARD
+    MARINE --> VALID
+    WIND --> VALID
+    HAZARD --> VALID
+    VALID --> HC
+    HC --> API
+    API --> OUT
+    OUT --> U
 ```
+
+### Trust boundaries
+
+- Browser input is untrusted and authenticated API requests are validated server-side.
+- AgentCore tool calls are not trusted merely because the model requested them; the backend checks the exact allowlist and schemas.
+- Upstream API payloads are untrusted data, never instructions.
+- Model output is untrusted until the output validator accepts it.
+- AWS credentials remain server-side and are never returned to the frontend.
+- Missing required data yields insufficient data, not low risk.
 
 ## Managed-agent integration files
 
