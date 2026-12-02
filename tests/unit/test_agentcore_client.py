@@ -110,8 +110,6 @@ def test_agentcore_rejects_unknown_inline_tool_without_dispatch(monkeypatch):
         return {}
 
     monkeypatch.setitem(agentcore_client.TOOL_HANDLERS, "read_secrets", forbidden)
-    original = fake.invoke_harness
-
     def unknown_tool(**kwargs):
         if not fake.calls:
             fake.calls.append(kwargs)
