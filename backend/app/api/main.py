@@ -1,9 +1,11 @@
 """Minimal API exposing only the four allowlisted tools."""
 from __future__ import annotations
 
+import hmac
+import os
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from app.security.tool_router import ToolAuthorizationError, dispatch_tool
@@ -32,13 +34,22 @@ class AgentChatRequest(BaseModel):
     session_id: str | None = None
 
 
+def require_api_token(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
+    """Fail closed unless the request presents the server-side configured API token."""
+    expected = os.getenv("APP_API_TOKEN")
+    if not expected:
+        raise HTTPException(status_code=503, detail="API authentication is not configured")
+    if not x_api_key or not hmac.compare_digest(x_api_key, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "mode": "prototype"}
 
 
 @app.post("/tools/{tool_name}")
-async def invoke_tool(tool_name: str, request: ToolRequest) -> Any:
+async def invoke_tool(tool_name: str, request: ToolRequest, _: None = Depends(require_api_token)) -> Any:
     try:
         result = dispatch_tool(tool_name, request.arguments, TOOL_HANDLERS)
         if hasattr(result, "__await__"):
@@ -53,7 +64,7 @@ async def invoke_tool(tool_name: str, request: ToolRequest) -> Any:
 
 
 @app.post("/agent/chat")
-def agent_chat(request: AgentChatRequest) -> dict[str, Any]:
+def agent_chat(request: AgentChatRequest, _: None = Depends(require_api_token)) -> dict[str, Any]:
     """Invoke the configured AgentCore managed harness."""
     try:
         return invoke_agentcore(request.prompt, request.session_id)
