@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.security.tool_router import ToolAuthorizationError, dispatch_tool
 from app.tools.handlers import TOOL_HANDLERS
+from app.tools.open_meteo import DataUnavailableError
 
 app = FastAPI(
     title="MARITIME SENTINEL AI",
@@ -38,5 +39,7 @@ async def invoke_tool(tool_name: str, request: ToolRequest) -> Any:
         return result
     except ToolAuthorizationError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except DataUnavailableError as exc:
+        raise HTTPException(status_code=503, detail="Required data source is unavailable") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
