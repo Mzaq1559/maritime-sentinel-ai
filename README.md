@@ -14,7 +14,7 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 > Produce a sourced, timestamped marine conditions briefing for a given coordinate, explain which screening thresholds were triggered, and refuse anything outside that scope.
 
-The qualifying deployment must use **Amazon Bedrock Managed Agents** or the **Amazon Bedrock AgentCore managed harness**. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
+The selected qualifying deployment target is **Amazon Bedrock Agents (Managed Agents)**. The repository includes an OpenAPI action-group schema and Lambda executor; AWS provisioning, model access, Guardrails, and a live agent remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
 
 ## Exactly four allowlisted tools
 
@@ -58,7 +58,7 @@ backend/
     hazard/              Deterministic screening engine
     api/                 FastAPI endpoints for allowlisted tools
     tools/               Four approved marine data/screening tools
-    agent/               Bedrock managed-agent adapter (platform-gated)
+    agent/               Bedrock Agents OpenAPI schema + Lambda executor
 config/                  Centralized prototype thresholds
 docs/                    Architecture, rules, security, tests, data, deployment
 frontend/                React + Vite dashboard (later phase)
@@ -66,6 +66,17 @@ tests/
   unit/                  Deterministic unit tests
   adversarial/           Mock-only T1–T9 regression cases
 ```
+
+## Run the local API
+
+Install dependencies and start the restricted API:
+
+```bash
+python -m pip install -e ".[dev]"
+uvicorn app.api.main:app --app-dir backend --reload
+```
+
+The API exposes `/health` and `POST /tools/{tool_name}`. Only the four allowlisted tool names are accepted.
 
 ## Test status
 
