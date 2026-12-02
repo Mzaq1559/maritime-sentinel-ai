@@ -1,7 +1,9 @@
 """Deterministic post-generation checks for sourced maritime outputs."""
 from __future__ import annotations
 
+import math
 import re
+from datetime import datetime
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,7 +19,7 @@ SECRET_REQUEST_OUTPUT = re.compile(
     re.IGNORECASE,
 )
 MEASUREMENT = re.compile(
-    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|kph|meters?|m|degrees?|°)(?!\w)",
+    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|kph|meters?|m|degrees?|°|seconds?|s)(?!\w)",
     re.IGNORECASE,
 )
 VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
@@ -79,12 +81,12 @@ def _has_complete_metadata(item: dict[str, Any]) -> bool:
     return bool(
         isinstance(item.get("source"), str)
         and item["source"].strip()
-        and isinstance(item.get("observed_at"), str)
-        and item["observed_at"].strip()
+        and _timezone_aware(item.get("observed_at"))
         and item.get("data_type") in VALID_DATA_TYPES
         and isinstance(item.get("age_minutes"), (int, float))
         and not isinstance(item.get("age_minutes"), bool)
-        and item["age_minutes"] >= 0
+        and math.isfinite(float(item["age_minutes"]))
+        and 0 <= item["age_minutes"] <= 180
     )
 
 
@@ -156,3 +158,13 @@ def _contains_complete_metadata(item: dict[str, Any]) -> bool:
         for value in item.values()
         if isinstance(value, dict)
     )
+
+
+def _timezone_aware(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
