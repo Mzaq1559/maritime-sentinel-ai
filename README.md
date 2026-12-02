@@ -34,7 +34,7 @@ Every measurement result must carry `source`, `observed_at`, `data_type` (`forec
 | Bedrock Guardrails | Technical platform control | R4, R5, R6 | Filter disallowed content and prompt attacks; exact configuration remains pending AWS access |
 | Scoped agent execution role | Technical IAM control | R5, R7 | Restrict callers to InvokeHarness on the exact AgentCore harness ARN; only four inline tool selectors are enabled |
 | Backend tool router | Technical | R7 | Implemented: rejects non-allowlisted tools and invalid arguments before dispatch |
-| Output validator | Technical | R1, R3, R4 | Initial implementation: rejects unsupported measurements and prohibited claims |
+| Output validator | Technical | R1, R3, R4 | Implemented: validates measurement values and requires source, exact timestamp, data type, and age attribution in final prose |
 | Hazard engine staleness/missing-data checks | Technical | R2, R8 | Implemented in deterministic screening core |
 | System instructions | Behavioral | R1–R8 | Guide the agent; **not** a security boundary |
 | No state-changing tools | Technical by design | R5 | The agent cannot control vessels or change routes |
@@ -106,7 +106,7 @@ See [Data Sources](docs/DATA_SOURCES.md). API responses are untrusted data; embe
 - Prototype thresholds are not authoritative safety limits.
 - Forecast/model data is not the same as direct observation.
 - Upstream data may be unavailable, delayed, incomplete, or contradictory.
-- Live Bedrock provisioning and model access are not yet verified.
+- Live AgentCore harness provisioning and model access are not yet verified.
 - No vessel tracking, route planning/control, satellite layers, chlorophyll, biological hazard prediction, or predictive-accuracy claims are included.
 
 ## Future work
