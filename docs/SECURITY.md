@@ -10,10 +10,12 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 
 | Control | Type | Rules | Implementation status |
 |---|---|---|---|
-| Bedrock Guardrails: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R5, R6 | Pending AWS platform/account access |
-| Scoped agent execution IAM role; no wildcard resources, Secrets Manager reads, or write permissions | TECHNICAL IAM control | R5, R7 | Pending exact platform/action-group design |
-| Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; execution tests authored, not yet run |
+| AgentCore harness with only four named inline functions and explicit allowedTools selectors | TECHNICAL managed platform control | R5, R6, R7 | Configured in deploy/agentcore/harness.yaml; AWS harness provisioning pending |
+| Amazon Bedrock Guardrail: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R6 | Pending Guardrail creation and attachment to the harness model configuration |
+| Scoped AgentCore harness execution role and caller permission | TECHNICAL IAM control | R5, R7 | Pending AWS provisioning; caller should receive only bedrock-agentcore:InvokeHarness on the exact harness ARN and must not receive InvokeAgentRuntimeCommand |
+| Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; invoked for every AgentCore inline function; tests authored, not yet run |
 | Fixed-endpoint marine/wind clients; no arbitrary URL input | TECHNICAL | R1, R3, R7 | Implemented in `backend/app/tools/open_meteo.py`; live API behavior not yet verified |
+| Inline tool handoff and exact invocation-level allowedTools selectors | TECHNICAL | R5, R7 | Implemented in `backend/app/agent/agentcore_client.py`; live harness handoff not yet verified |
 | Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4, R8 | Initial implementation in `backend/app/security/output_validator.py`; checks metadata, freshness, numeric support, prohibited claims, and conflicts; tests authored, not yet run |
 | Staleness and missing-data validator | TECHNICAL | R2, R8 | Implemented in deterministic hazard engine and checked in output guard; live integration pending |
 | No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint and router allowlist |
@@ -27,7 +29,7 @@ The managed agent execution role must be scoped to only the specific action-grou
 - arbitrary IAM, networking, compute, or data-store write permissions;
 - vessel-control or route-management permissions.
 
-The final JSON policy depends on the chosen managed-agent platform and its exact resource ARNs. It must be generated only after the platform decision; do not paste a speculative policy into production.
+The final IAM policy depends on the deployed AgentCore harness ARN, model, and optional Guardrail ARN. Generate it only after those resources exist; do not paste a speculative wildcard policy into production. Do not grant the caller bedrock-agentcore:InvokeAgentRuntimeCommand, which bypasses the harness tool-selection loop.
 
 ## Output validation requirements
 
@@ -37,7 +39,7 @@ The backend must reject:
 - stale values represented as current;
 - claims of official warnings, emergencies, distress events, or incidents not supported by an authorized source.
 
-A rejected model answer must be replaced with a safe fallback and the rejection reason logged without secrets. The current output validator is an initial implementation and must be reviewed against the full response schema before live use.
+A rejected model answer must be replaced with a safe fallback and the rejection reason logged without secrets. The output validator is a deterministic defense-in-depth check, not a substitute for the Guardrail or harness policy. Review it against real AgentCore stream outputs before live use.
 
 ## Secret hygiene
 
