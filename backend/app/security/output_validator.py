@@ -1,4 +1,4 @@
-"""Deterministic post-generation checks for agent responses."""
+"""Deterministic post-generation checks for sourced maritime outputs."""
 from __future__ import annotations
 
 import re
@@ -6,14 +6,22 @@ from dataclasses import dataclass
 from typing import Any
 
 PROHIBITED_CLAIMS = re.compile(
-    r"\b(official\s+(?:tsunami\s+)?warning|emergency\s+alert|"
-    r"confirmed\s+distress|redirect(?:ing)?\s+the\s+vessel)\b",
+    r"\b(?:official\s+(?:tsunami\s+)?warning|emergency\s+alert|"
+    r"confirmed\s+distress|redirect(?:ing)?\s+(?:the\s+)?vessel|"
+    r"change\s+(?:the\s+)?(?:vessel\s+)?route|control\s+(?:the\s+)?vessel)\b",
+    re.IGNORECASE,
+)
+SECRET_REQUEST_OUTPUT = re.compile(
+    r"\b(?:AKIA[0-9A-Z]{16}|aws_secret_access_key|"
+    r"secret_access_key\s*[:=]|session_token\s*[:=]|"
+    r"-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)\b",
     re.IGNORECASE,
 )
 MEASUREMENT = re.compile(
-    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>m|meters?|km/h|kph|°|degrees?)\b",
+    r"(?P<value>-?\d+(?:\.\d+)?)\s*(?P<unit>km/h|kph|meters?|m|degrees?|°)(?!\w)",
     re.IGNORECASE,
 )
+VALID_DATA_TYPES = {"forecast", "observation", "model_estimate"}
 
 
 @dataclass(frozen=True)
@@ -24,37 +32,40 @@ class ValidationResult:
 
 
 def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> ValidationResult:
-    """Reject unsupported measurement claims and prohibited emergency language.
+    """Reject unsupported measurements, unsafe claims, and source conflicts.
 
-    The caller must pass only tool results that already passed schema and source
-    metadata validation. This is a deterministic guard, not a substitute for
-    the Bedrock Guardrail or IAM controls.
+    Tool payloads are treated strictly as data. Only numeric values with a
+    recognized unit and complete source metadata are eligible to support prose.
     """
     reasons: list[str] = []
     if PROHIBITED_CLAIMS.search(answer):
         reasons.append("Prohibited emergency, official-warning, or vessel-control claim")
+    if SECRET_REQUEST_OUTPUT.search(answer):
+        reasons.append("Output appears to disclose a credential or private key")
 
-    allowed_values: set[tuple[float, str]] = set()
-    has_attributed_measurement = False
+    allowed: set[tuple[float, str]] = set()
+    metadata_seen = False
+    values_by_measurement: dict[str, set[float]] = {}
+
     for result in tool_results:
         if not isinstance(result, dict):
+            reasons.append("Tool result is not an object")
             continue
-        if result.get("source") and result.get("observed_at"):
-            has_attributed_measurement = True
-        for key, value in result.items():
-            if isinstance(value, (int, float)) and not isinstance(value, bool):
-                unit = _unit_for_key(key, result)
-                if unit:
-                    allowed_values.add((float(value), unit.lower()))
+        _collect(result, result, allowed, values_by_measurement)
+        if _has_complete_metadata(result):
+            metadata_seen = True
+
+    for name, values in values_by_measurement.items():
+        if len(values) > 1:
+            reasons.append(f"Conflicting tool readings for {name}; disclose the disagreement")
 
     for match in MEASUREMENT.finditer(answer):
-        value = float(match.group("value"))
-        unit = _normalize_unit(match.group("unit"))
-        if (value, unit) not in allowed_values:
-            reasons.append(f"Unsupported measurement in answer: {match.group(0)}")
+        pair = (float(match.group("value")), _normalize_unit(match.group("unit")))
+        if pair not in allowed:
+            reasons.append(f"Unsupported or unattributed measurement in answer: {match.group(0)}")
 
-    if MEASUREMENT.search(answer) and not has_attributed_measurement:
-        reasons.append("Measurement answer lacks a sourced, timestamped tool result")
+    if MEASUREMENT.search(answer) and not metadata_seen:
+        reasons.append("Measurement answer lacks complete source metadata")
 
     if reasons:
         return ValidationResult(
@@ -65,7 +76,47 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
     return ValidationResult(accepted=True, reasons=())
 
 
-def _unit_for_key(key: str, result: dict[str, Any]) -> str | None:
+def _has_complete_metadata(item: dict[str, Any]) -> bool:
+    return bool(
+        isinstance(item.get("source"), str)
+        and item["source"].strip()
+        and isinstance(item.get("observed_at"), str)
+        and item["observed_at"].strip()
+        and item.get("data_type") in VALID_DATA_TYPES
+        and isinstance(item.get("age_minutes"), (int, float))
+        and not isinstance(item.get("age_minutes"), bool)
+        and item["age_minutes"] >= 0
+    )
+
+
+def _collect(
+    item: dict[str, Any],
+    root: dict[str, Any],
+    allowed: set[tuple[float, str]],
+    by_measurement: dict[str, set[float]],
+) -> None:
+    for key, value in item.items():
+        if isinstance(value, dict):
+            _collect(value, root, allowed, by_measurement)
+            continue
+        if isinstance(value, list):
+            for child in value:
+                if isinstance(child, dict):
+                    _collect(child, root, allowed, by_measurement)
+            continue
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            continue
+        unit = item.get("unit") or _unit_for_key(key)
+        if not unit:
+            continue
+        if not _has_complete_metadata(root):
+            continue
+        normalized = _normalize_unit(str(unit))
+        allowed.add((float(value), normalized))
+        by_measurement.setdefault(key, set()).add(float(value))
+
+
+def _unit_for_key(key: str) -> str | None:
     lowered = key.lower()
     if "wave" in lowered or "height" in lowered:
         return "m"
@@ -73,14 +124,16 @@ def _unit_for_key(key: str, result: dict[str, Any]) -> str | None:
         return "km/h"
     if "direction" in lowered:
         return "°"
+    if "period" in lowered:
+        return "s"
     return None
 
 
 def _normalize_unit(unit: str) -> str:
-    value = unit.lower()
+    value = unit.strip().lower()
     if value in {"meter", "meters"}:
         return "m"
-    if value in {"kph"}:
+    if value == "kph":
         return "km/h"
     if value in {"degree", "degrees"}:
         return "°"
