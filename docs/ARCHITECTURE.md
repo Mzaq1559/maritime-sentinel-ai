@@ -48,7 +48,8 @@ Sourced briefing + visible uncertainty
 
 ## Managed-agent integration files
 
-- AgentCore harness template: `deploy/agentcore/harness.yaml`
+- AgentCore harness template: `deploy/agentcore/harness.json`
+- AgentCore system prompt: `deploy/agentcore/system-prompt.md`
 - Harness client and inline-function handoff: `backend/app/agent/agentcore_client.py`
 - Deployment instructions: `docs/DEPLOYMENT.md`
 - The client overrides the available tool set and allowed selectors on invocation, then executes tool calls through the strict backend router.
