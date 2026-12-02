@@ -151,3 +151,16 @@ def test_agentcore_rejects_unknown_inline_tool_without_dispatch(monkeypatch):
     )
     assert not called
     assert result["validation"] == "accepted"
+
+
+
+def test_agentcore_exposes_exactly_four_inline_tools():
+    names = {tool["name"] for tool in agentcore_client.INLINE_TOOLS}
+    assert names == {
+        "get_marine_conditions",
+        "get_wind_conditions",
+        "assess_hazard",
+        "compare_locations",
+    }
+    assert all(tool["type"] == "inline_function" for tool in agentcore_client.INLINE_TOOLS)
+    assert set(agentcore_client.ALLOWED_TOOL_SELECTORS) == {f"@{name}" for name in names}
