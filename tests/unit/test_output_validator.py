@@ -79,3 +79,17 @@ def test_accepts_measurements_for_distinct_locations_without_false_conflict():
         results,
     )
     assert result.accepted
+
+
+
+def test_rejects_measurement_when_answer_omits_metadata_even_if_tool_result_has_it():
+    tool_result = {
+        "wave_height_m": 2.4,
+        "source": "Open-Meteo Marine API",
+        "observed_at": "2026-12-02T10:00:00Z",
+        "data_type": "forecast",
+        "age_minutes": 0,
+    }
+    result = validate_agent_output("Wave height is 2.4 m.", [tool_result])
+    assert not result.accepted
+    assert any("attribution" in reason for reason in result.reasons)
