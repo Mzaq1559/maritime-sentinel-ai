@@ -12,10 +12,10 @@ The browser, upstream APIs, model output, and user prompts are untrusted. AWS cr
 |---|---|---|---|
 | Bedrock Guardrails: prompt-attack, sensitive-information, denied-topic filters | TECHNICAL platform control | R4, R5, R6 | Pending AWS platform/account access |
 | Scoped agent execution IAM role; no wildcard resources, Secrets Manager reads, or write permissions | TECHNICAL IAM control | R5, R7 | Pending exact platform/action-group design |
-| Exact four-tool router with schema validation before network access | TECHNICAL | R7 | To be implemented and tested in backend |
-| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4 | To be implemented and tested in backend |
-| Staleness and missing-data validator | TECHNICAL | R2, R8 | To be implemented and tested in backend |
-| No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint |
+| Exact four-tool router with schema validation before network access | TECHNICAL | R7 | Implemented in `backend/app/security/tool_router.py`; execution tests authored, not yet run |
+| Deterministic output validator for sourced numbers and prohibited claims | TECHNICAL | R1, R3, R4 | Initial implementation in `backend/app/security/output_validator.py`; tests authored, not yet run |
+| Staleness and missing-data validator | TECHNICAL | R2, R8 | Implemented in deterministic hazard engine; integration with live API data pending |
+| No state-changing tools exist | TECHNICAL by design | R5 | Architectural constraint and router allowlist |
 | Agent instructions | BEHAVIORAL | R1–R8 | Not a security boundary |
 
 ## IAM design principles
@@ -36,7 +36,7 @@ The backend must reject:
 - stale values represented as current;
 - claims of official warnings, emergencies, distress events, or incidents not supported by an authorized source.
 
-A rejected model answer must be replaced with a safe fallback and the rejection reason logged without secrets.
+A rejected model answer must be replaced with a safe fallback and the rejection reason logged without secrets. The current output validator is an initial implementation and must be reviewed against the full response schema before live use.
 
 ## Secret hygiene
 
