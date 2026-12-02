@@ -1,14 +1,14 @@
 # Architecture and Platform Decision
 
-## Selected target: Amazon Bedrock Agents (Managed Agents)
+## Selected target: Amazon Bedrock AgentCore managed harness
 
-The repository now includes an OpenAPI action-group schema and AWS Lambda executor for **Amazon Bedrock Agents**. This is the selected qualifying managed-agent platform; a direct model API call or custom chat-completions loop is not an acceptable replacement.
+The repository includes an AgentCore harness configuration template and a Boto3 client that uses AgentCore's managed orchestration loop with four client-side inline functions. This is the selected qualifying managed-agent platform; a direct model API call or homemade chat-completions loop is not an acceptable replacement.
 
-**AWS provisioning is still unverified.** The AWS account has not been authenticated for this project and no regional service, model access, IAM role, Guardrail, agent, alias, or deployment has been created. Do not invent an agent ID, alias, model ID, or successful deployment.
+**AWS provisioning is still unverified.** No harness, model access, IAM role, Guardrail, or deployment has been created. Do not invent a harness ARN, model ID, or successful deployment.
 
 ## Decision gate
 
-Before implementation of the live managed-agent adapter:
+Before AWS provisioning and live invocation:
 
 1. Authenticate to the user's AWS account using an approved AWS sign-in method.
 2. Select a region and verify that the required managed-agent platform is available there.
@@ -22,34 +22,36 @@ Before implementation of the live managed-agent adapter:
 React + Vite UI (later phase)
       |
       v
-Amazon Bedrock Agent (managed orchestration + Guardrail) [AWS provisioning pending]
+FastAPI /agent/chat (server-side AWS identity)
       |
       v
-OpenAPI Action Group
+AgentCore managed harness (managed orchestration + Guardrail) [AWS provisioning pending]
+      |
+      +--> Exactly four inline functions handed back to backend
+      |       |
+      |       v
+      |   Exact tool router (authorize before network)
+      |       +--> Open-Meteo Marine API
+      |       +--> Open-Meteo Forecast API
+      |       +--> Deterministic hazard engine
+      |       +--> Source / timestamp / freshness checks
+      |       |
+      |       v
+      |   Structured tool results returned to harness
       |
       v
-AWS Lambda executor: app.agent.lambda_handler
-      |
-      +--> Exact four-path allowlist
-      +--> Shared backend tool router
-      +--> Open-Meteo Marine API
-      +--> Open-Meteo Forecast API
-      +--> Deterministic hazard engine
-      +--> Source / timestamp / freshness checks
+Deterministic final-output validator
       |
       v
-Sourced tool result returned to Bedrock Agent
-      |
-      v
-Sourced briefing + visible uncertainty (final-output validation integration pending)
+Sourced briefing + visible uncertainty
 ```
 
 ## Managed-agent integration files
 
-- OpenAPI action group: `backend/app/agent/openapi.yaml`
-- Lambda executor: `backend/app/agent/lambda_handler.py`
-- Lambda package instructions: `docs/DEPLOYMENT.md`
-- AWS action-group event/response contract follows the official Bedrock Agents Lambda executor format. The function rejects unknown paths and methods before invoking the tool router.
+- AgentCore harness template: `deploy/agentcore/harness.yaml`
+- Harness client and inline-function handoff: `backend/app/agent/agentcore_client.py`
+- Deployment instructions: `docs/DEPLOYMENT.md`
+- The client overrides the available tool set and allowed selectors on invocation, then executes tool calls through the strict backend router.
 
 ## Tool contracts
 
