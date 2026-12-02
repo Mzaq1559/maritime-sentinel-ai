@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from typing import Any
 
 PROHIBITED_CLAIMS = re.compile(
-    r"\b(?:official\s+(?:tsunami\s+)?warning|emergency\s+alert|"
+    r"\b(?:official\s+(?:tsunami\s+)?warning|tsunami\s+warning|tsunami\s+alert|"
+    r"emergency\s+(?:alert|warning)|official\s+alert|"
     r"confirmed\s+distress|redirect(?:ing)?\s+(?:the\s+)?vessel|"
     r"chang(?:e|ing)\s+(?:the\s+)?(?:vessel\s+)?route|control\s+(?:the\s+)?vessel)\b",
     re.IGNORECASE,
@@ -83,7 +84,7 @@ def validate_agent_output(answer: str, tool_results: list[dict[str, Any]]) -> Va
         return ValidationResult(
             accepted=False,
             reasons=tuple(dict.fromkeys(reasons)),
-            safe_fallback="I can't verify that statement from the available sourced data.",
+            safe_fallback="I can't verify that statement from the available sourced data. Screening only; not for navigation decisions.",
         )
     return ValidationResult(accepted=True, reasons=())
 
