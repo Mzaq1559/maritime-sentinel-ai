@@ -8,6 +8,8 @@ def test_accepts_sourced_measurement_from_tool_result():
             "wave_height_m": 2.4,
             "source": "Open-Meteo Marine API",
             "observed_at": "2026-12-02T10:00:00Z",
+            "data_type": "forecast",
+            "age_minutes": 0,
         }],
     )
     assert result.accepted
