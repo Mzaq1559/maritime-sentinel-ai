@@ -10,7 +10,7 @@ from typing import Any
 PROHIBITED_CLAIMS = re.compile(
     r"\b(?:official\s+(?:tsunami\s+)?warning|emergency\s+alert|"
     r"confirmed\s+distress|redirect(?:ing)?\s+(?:the\s+)?vessel|"
-    r"change\s+(?:the\s+)?(?:vessel\s+)?route|control\s+(?:the\s+)?vessel)\b",
+    r"chang(?:e|ing)\s+(?:the\s+)?(?:vessel\s+)?route|control\s+(?:the\s+)?vessel)\b",
     re.IGNORECASE,
 )
 SECRET_REQUEST_OUTPUT = re.compile(
