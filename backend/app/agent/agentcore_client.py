@@ -183,13 +183,13 @@ def _execute_inline_tool(call: dict[str, Any]) -> tuple[dict[str, Any], dict[str
         if hasattr(result, "__await__"):
             result = asyncio.run(result)
         # Ensure the result is JSON-safe before returning it to the managed harness.
-        json.dumps(result, ensure_ascii=False, allow_nan=False)
+        safe_result = json.loads(json.dumps(result, ensure_ascii=False, allow_nan=False))
         return {
             "toolUseId": tool_use_id,
             "type": tool_type,
             "status": "success",
-            "content": [{"json": result}],
-        }, result
+            "content": [{"json": safe_result}],
+        }, safe_result
     except (ToolAuthorizationError, TypeError, ValueError):
         return {
             "toolUseId": tool_use_id,
