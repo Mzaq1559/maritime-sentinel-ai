@@ -14,7 +14,7 @@ MARITIME SENTINEL AI is a rule-constrained decision-support prototype for civili
 
 > Produce a sourced, timestamped marine conditions briefing for a given coordinate, explain which screening thresholds were triggered, and refuse anything outside that scope.
 
-The selected qualifying deployment target is the **Amazon Bedrock AgentCore managed harness**. The repository includes a harness configuration template and a Boto3 client that handles four inline tool functions; AWS provisioning, model access, Guardrails, and a live harness remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
+The selected qualifying deployment target is the **Amazon Bedrock AgentCore managed harness**. The repository includes a current AgentCore Harness YAML template and a Boto3 client that handles four inline tool functions; AWS provisioning, model access, Guardrails, and a live harness remain pending. A plain LLM API call or homemade chat-completions loop is not an acceptable substitute.
 
 ## Exactly four allowlisted tools
 
