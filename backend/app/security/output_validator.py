@@ -96,8 +96,13 @@ def _collect(
     root: dict[str, Any],
     allowed: set[tuple[float, str]],
     by_measurement: dict[str, set[float]],
+    scope: str = "",
 ) -> None:
+    if isinstance(item.get("latitude"), (int, float)) and isinstance(item.get("longitude"), (int, float)):
+        scope = f"{item['latitude']:.5f},{item['longitude']:.5f}"
     metadata_context = item if _has_complete_metadata(item) else root
+    timestamp_scope = metadata_context.get("observed_at", "") if _has_complete_metadata(metadata_context) else ""
+
     for key, value in item.items():
         if isinstance(value, dict):
             # Normalized measurement object: {"wave_height": {"value": 1.2, "unit": "m"}}
@@ -111,20 +116,22 @@ def _collect(
                 and _has_complete_metadata(child_context)
             ):
                 allowed.add((float(number), _normalize_unit(str(unit))))
-                by_measurement.setdefault(key, set()).add(float(number))
-            _collect(value, child_context, allowed, by_measurement)
+                identity = f"{scope}:{key}:{timestamp_scope}"
+                by_measurement.setdefault(identity, set()).add(float(number))
+            _collect(value, child_context, allowed, by_measurement, scope)
             continue
         if isinstance(value, list):
             for child in value:
                 if isinstance(child, dict):
-                    _collect(child, metadata_context, allowed, by_measurement)
+                    _collect(child, metadata_context, allowed, by_measurement, scope)
             continue
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
         unit = _unit_for_key(key)
         if unit and _has_complete_metadata(metadata_context):
             allowed.add((float(value), _normalize_unit(unit)))
-            by_measurement.setdefault(key, set()).add(float(value))
+            identity = f"{scope}:{key}:{timestamp_scope}"
+            by_measurement.setdefault(identity, set()).add(float(value))
 
 
 def _unit_for_key(key: str) -> str | None:
