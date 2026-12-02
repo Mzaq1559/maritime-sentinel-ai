@@ -6,13 +6,14 @@ The repository contains an Amazon Bedrock AgentCore managed-harness configuratio
 
 ## Selected qualifying platform
 
-The project targets the **Amazon Bedrock AgentCore managed harness**, which AWS documents as generally available. The older Amazon Bedrock Agents service is now labelled Agents Classic and is no longer open to new customers; this project does not use its legacy Lambda action-group API.
+The project targets the **Amazon Bedrock AgentCore managed harness**. The older Amazon Bedrock Agents service is labelled Agents Classic and is no longer open to new customers; this project does not use its legacy Lambda action-group API.
 
 Official AWS references:
 - https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html
 - https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html
 - https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-get-started.html
-- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html
+- https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-models.html
+- https://github.com/aws/agentcore-cli
 
 ## Why inline functions
 
@@ -24,43 +25,41 @@ The harness exposes only these four inline functions:
 3. assess_hazard(lat, lon)
 4. compare_locations(points[]) — maximum five coordinates.
 
-The configuration explicitly selects only the four @tool_name selectors. Do not add shell, read/write/edit, browser, code interpreter, Gateway, web search, or arbitrary MCP tools. Do not grant callers bedrock-agentcore:InvokeAgentRuntimeCommand; the caller only needs the specific bedrock-agentcore:InvokeHarness permission.
+The backend passes the four tool definitions and the four matching @tool_name allowedTools selectors on every InvokeHarness call. This matters because AgentCore also provides built-in shell and file_operations tools by default; allowedTools must be restricted on every invocation. Do not grant the caller bedrock-agentcore:InvokeAgentRuntimeCommand, which bypasses the LLM tool-selection path.
 
-## Harness configuration template
+## Harness configuration files
 
-- Template: deploy/agentcore/harness.yaml
-- Client and tool handoff: backend/app/agent/agentcore_client.py
+- Harness resource template: deploy/agentcore/harness.json
+- System prompt: deploy/agentcore/system-prompt.md
+- Harness client and tool handoff: backend/app/agent/agentcore_client.py
 - Local API endpoint: POST /agent/chat
 - Runtime ARN environment variable: AGENTCORE_HARNESS_ARN
 - Optional Boto3 dependency: pip install -e ".[agentcore]"
 
-The template sets bounded limits (8 iterations, 2,048 output tokens, 90 seconds) and disables harness memory for the MVP. It uses global.anthropic.claude-sonnet-5-5 as a starting model ID; confirm availability and access in the chosen Region before deployment. Replace it if necessary.
+The template disables memory for the MVP and uses global.anthropic.claude-sonnet-5-5. This is a valid Bedrock global inference profile ID, but confirm model access, Marketplace terms, regional availability, and pricing in the chosen Region before deployment. Replace the model ID if necessary.
+
+The application sets limits of 8 iterations, 2,048 output tokens, and 90 seconds on every invocation.
 
 ## Create and deploy the managed harness
 
 Prerequisites:
-- Node.js 20.12+ and npm for the AgentCore CLI.
+- Node.js 20+ and npm for the AgentCore CLI.
 - AWS CLI configured with the intended account and Region.
 - IAM permissions to create/deploy AgentCore resources and pass the intended execution role.
-- Confirm model availability and pricing before deployment.
+- Confirm model availability, Marketplace terms, and pricing before deployment.
 
 From a working directory beside this repository:
 
     npm install -g @aws/agentcore
 
-    agentcore create --name MaritimeSentinel --template empty
+    agentcore create --name MaritimeSentinel --model-provider Bedrock --memory none
     cd MaritimeSentinel
 
-    agentcore add harness \
-      --name maritime_sentinel \
-      --model '{"provider":"bedrock","modelId":"global.anthropic.claude-sonnet-5-5"}' \
-      --memory '{"mode":"disabled"}'
-
     # Replace this path with the actual location of the cloned repository.
-    cp /path/to/maritime-sentinel-ai/deploy/agentcore/harness.yaml \
-      app/maritime_sentinel/harness.yaml
+    cp /path/to/maritime-sentinel-ai/deploy/agentcore/harness.json app/MaritimeSentinel/harness.json
+    cp /path/to/maritime-sentinel-ai/deploy/agentcore/system-prompt.md app/MaritimeSentinel/system-prompt.md
 
-    agentcore build
+    agentcore validate
     agentcore deploy
     agentcore status --json
 
@@ -68,23 +67,24 @@ Record the real harness ARN shown by agentcore status. Do not invent or commit t
 
 ## Configure the backend
 
-Install the application and optional AgentCore SDK dependency:
+Install the application and optional Boto3 dependency:
 
     python -m pip install -e ".[dev,agentcore]"
     export AGENTCORE_HARNESS_ARN="arn:aws:bedrock-agentcore:<region>:<account-id>:harness/<actual-harness-id>"
     export AWS_REGION="<your-region>"
+    export APP_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
     uvicorn app.api.main:app --app-dir backend --reload
 
-The FastAPI endpoint POST /agent/chat invokes bedrock-agentcore:InvokeHarness, processes inline tool handoffs, executes the approved backend handlers, and validates the final response against collected tool results. The endpoint is not usable until a real harness ARN and AWS credentials are configured. Both POST API routes also require the X-API-Key header to match APP_API_TOKEN; the server fails closed if that token is unset. Do not expose this shared token in browser code. Put the API behind a server-side proxy or proper identity provider before public deployment.
+The FastAPI endpoint POST /agent/chat invokes bedrock-agentcore:InvokeHarness, processes inline tool handoffs, executes the approved backend handlers, and validates the final response against collected tool results. The endpoint is not usable until a real harness ARN and AWS credentials are configured. Both POST API routes require the X-API-Key header to match APP_API_TOKEN; the server fails closed if that token is unset. Do not expose this shared token in browser code. Put the API behind a server-side proxy or proper identity provider before public deployment.
 
-Example request:
+Example request body:
 
     {
       "prompt": "Give me a marine conditions briefing for latitude 24.9 and longitude 67.1.",
       "session_id": "a-session-id-with-at-least-33-characters"
     }
 
-Use a stable session ID to continue a conversation. The backend generates a UUID when none is supplied.
+Send the X-API-Key header with the server-side token. Use a stable session ID to continue a conversation. The backend generates a UUID when none is supplied.
 
 ## Security and Guardrails
 
@@ -101,9 +101,4 @@ The harness itself has no separate charge, but underlying AgentCore Runtime, mod
 
 ## Teardown
 
-For a project created by the AgentCore CLI, remove project resources and deploy the empty specification:
-
-    agentcore remove all --yes
-    agentcore deploy
-
-Review the resulting status and AWS console to verify that the project resources are deleted. Do not remove shared or pre-existing resources.
+Remove the harness from the AgentCore CLI project, deploy the updated project, and verify the resource is gone in agentcore status and the AWS console. Delete any project-specific execution role, log groups, and other resources only after confirming they are not shared or pre-existing.
